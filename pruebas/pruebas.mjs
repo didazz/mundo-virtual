@@ -9,7 +9,8 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const num = s => parseFloat(s);
 const exige = (ok, texto) => { if (!ok) throw new Error(texto); };
 
-const PRUEBAS = {
+// Todos los personajes hacen lo mismo: estas pruebas se pasan con cada uno de protagonista, sin acompañante.
+const POR_PERSONAJE = {
   // andar: llega a todos los destinos rodeando los obstáculos
   async rutas(p) {
     const r = await p.evaluate(() => figura.prueba(60));
@@ -35,6 +36,9 @@ const PRUEBAS = {
     for (const [k, v] of Object.entries(r)) exige(num(v) <= (k === 'anda' ? 10 : 3), k + ' ' + v);
     return `${Object.keys(r).length} movimientos junto a árboles`;
   },
+};
+
+const PRUEBAS = {
   // el pelo no atraviesa el tronco ni se estira, a 10, 60 y 120 fotogramas por segundo
   async pelo(p) {
     for (const f of [10, 60, 120]) {
@@ -43,12 +47,34 @@ const PRUEBAS = {
     }
     return '10, 60 y 120 fps';
   },
-  // ocho combates completos: terminan, los golpes tocan y nadie da saltos
+  // cinco combates con cada personaje: terminan, los golpes tocan y empujan, y los cuerpos no se atraviesan
   async pelea(p) {
-    const r = await p.evaluate(() => figura.pruebaDuelo(8));
-    exige(!r.salto_cm.nan && r.combates.every(c => num(c) < 90), JSON.stringify(r.combates));
-    for (const [k, v] of Object.entries(r.separacion_golpe)) exige(num(v.split('..')[1]) <= 1.3, k + ' ' + v);
-    return r.combates.map(c => c.split('/')[0]).join(' ');
+    const txt = [];
+    for (const cambia of [false, true]) {
+      const r = await p.evaluate(c => { if (c) { figura.duo(true); figura.lleva(); } figura.duo(false); return figura.pruebaDuelo(5); }, cambia);
+      exige(!r.salto_cm.nan && r.combates.every(c => num(c) < 90), JSON.stringify(r.combates));
+      for (const [k, v] of Object.entries(r.separacion_golpe)) exige(num(v.split('..')[1]) <= 1.7, k + ' ' + v);
+      exige(r.solape_pct <= 2 && r.solape_cm <= 25, `cuerpos metidos ${r.solape_cm} cm (${r.solape_pct} %) ${r.solape_donde}`);
+      txt.push(r.combates.map(c => c.split('/')[0]).join(' ') + `, solape ${r.solape_pct} %`);
+    }
+    return txt.join(' / ');
+  },
+  // el acompañante va a su lado sin pisarla ni atravesar nada, baila al compás y se aparta de acrobacias y peleas
+  async acompanante(p) {
+    let txt = [];
+    for (const cambia of [false, true]) {
+      const r = await p.evaluate(c => { if (c) figura.lleva(); return figura.pruebaDuo(); }, cambia);
+      exige(!r.nan && r.choques === 0 && r.cerca >= 4.5 && r.parados && r.parado < 13 && r.salto_cm < 60, JSON.stringify(r));
+      exige(r.baila && r.desfase < 0.1 && r.paraDeBailar && r.huecoBaile > 1.5 && r.acro > 5 && r.pelea > 6 && r.mediaAndando < 15, JSON.stringify(r));
+      txt.push(`a ${r.mediaAndando / 10} m de media andando`);
+    }
+    return txt.join(' / ');
+  },
+  // el guiño cierra y abre el ojo en unas décimas
+  async guino(p) {
+    const n = await p.evaluate(() => { const f = figura; f.manual = 1; f.duo(false); let T = 50, n = 0; for (let i = 0; i < 60; i++) f.tick(T += 1 / 60); f.cara('guino'); for (let i = 0; i < 120; i++) { f.tick(T += 1 / 60); if (f.guino() < 0.5) n++; } return n; });
+    exige(n >= 5 && n <= 16, `ojo cerrado ${n} fotogramas de 60 por segundo`);
+    return `ojo cerrado ${(n / 60).toFixed(2)} s`;
   },
   // la página tal cual, en tiempo real y con toques de móvil
   async toques(p) {
@@ -62,14 +88,19 @@ const PRUEBAS = {
     await p.tap('[data-v=face]'); await p.tap('[data-e=risa]'); await p.waitForTimeout(700);
     const c = await estado(); exige(!c.on && c.cara === 'risa', 'Cara no fija la cámara o no ríe');
     await p.tap('[data-e=auto]'); await p.tap('[data-v=front]'); await p.waitForTimeout(2500);
-    await p.touchscreen.tap(300, 520); await p.waitForTimeout(3000);
-    const d = await estado(); exige(Math.hypot(d.x - c.x, d.z - c.z) > 0.5, 'no va al suelo tocado');
-    await p.tap('#cine'); await p.tap('[data-a=duelo]');
+    await p.touchscreen.tap(300, 520);
+    await p.waitForFunction(c => Math.hypot(figura.fig.position.x - c.x, figura.fig.position.z - c.z) > 0.5, c, {timeout: 20000}).catch(() => { throw new Error('no va al suelo tocado'); });
+    await p.tap('#who'); exige(await p.evaluate(() => figura.quien()) === 'Él', 'el botón no cambia de personaje');
+    await p.tap('#cine'); await p.tap('[data-a=beso]'); await hasta(() => figura.gesto() === 'beso', 'no lanza el beso'); await hasta(() => !figura.actual(), 'el beso no acaba');
+    await p.tap('[data-a=duelo]');
     await hasta(() => figura.duelo()?.st === 'pelea', 'no empieza la pelea');
     await p.tap('[data-f=fin]'); await hasta(() => !figura.duelo(), 'Terminar no acaba la pelea');
-    return 'cámara, expresiones, andar y pelea';
+    return 'cámara, expresiones, andar, cambio de personaje, beso y pelea';
   },
 };
+
+for (const [n, f] of Object.entries(POR_PERSONAJE)) for (const quien of ['ella', 'el'])
+  PRUEBAS[`${n}-${quien}`] = async p => { await p.evaluate(q => { if (q === 'el') figura.lleva(); figura.duo(false); }, quien); return f(p); };
 
 const filtro = process.argv[2] ?? '';
 const nombres = Object.keys(PRUEBAS).filter(n => n.includes(filtro));

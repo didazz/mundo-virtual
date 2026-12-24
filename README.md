@@ -4,13 +4,14 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 
 ## Qué funciona ya
 
-- **Dos personajes** sobre el mismo esqueleto: ella y un robot.
-- **Andar y correr** hacia donde tocas, rodeando los obstáculos.
-- **Movimientos:** saltar, volteretas, mortales, rueda, pino, golpes, patadas, bailar y pirueta.
+- **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa, baila al compás y mira las peleas.
+- **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre y una explanada reservada para la cafetería.
+- **Andar y correr** hacia donde tocas, buscando el camino entre los obstáculos.
+- **Movimientos:** saltar, volteretas, mortales, rueda, pino, golpes, patadas, bailar, pirueta y lanzar un beso.
 - **Expresiones y mirada:** sonríe, ríe, guiña, se sorprende, se enfada… y mira a la cámara.
-- **Pelea** contra el robot, con niveles de dificultad.
-- **Cámara de cine** que elige planos y recorridos según lo que pasa.
-- **Choques:** los brazos no atraviesan el cuerpo, ni ella los árboles.
+- **Pelea** contra un robot, con niveles de dificultad. Los cuerpos son sólidos y los golpes empujan.
+- **Cámara de cine** que elige planos y recorridos según lo que pasa y se aparta de lo que estorba, sin esconder nada.
+- **Choques:** los brazos no atraviesan el cuerpo, ni los personajes el parque.
 
 Todavía no hay guiones, diálogos, voz ni grabación de vídeo.
 
@@ -26,6 +27,7 @@ npm run ver        # http://localhost:8080
 |---|---|
 | Tocar el suelo | va hasta allí; si está lejos, corre |
 | Mantener el dedo | te sigue |
+| Tocar al otro personaje, o «Llevar a…» | pasas a llevarlo tú |
 | Tocar el cielo | cambia de plano |
 | Dos dedos | mueves tú la cámara |
 | Flechas o WASD, Mayús y Espacio | andar, correr y saltar |
@@ -42,5 +44,5 @@ npm run pruebas -- brazos    # solo una
 ## Archivos
 
 - `index.html`: el mundo entero, sin compilar. Modelado, esqueleto, movimientos, pelea, cámara y botones.
-- `pruebas/pruebas.mjs`: las comprobaciones automáticas.
+- `pruebas/pruebas.mjs`: las comprobaciones automáticas. Las de movimiento se pasan con cada personaje.
 - `docs/IDEA.md`: hacia dónde va el proyecto.

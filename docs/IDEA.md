@@ -9,11 +9,15 @@ Propuesta de partida; se irá ajustando.
 | Pieza | Qué hace | Estado |
 |---|---|---|
 | Guion | un texto con escenas, personajes, diálogos y acciones que el mundo interpreta | por hacer |
-| Personajes | aspecto, voz, gestos y movimientos de cada uno | ella y el robot, sin voz |
-| Escenarios | lugares donde pasan las cosas | un parque |
+| Personajes | aspecto, voz, gestos y movimientos de cada uno | ella, él y el robot, sin voz |
+| Escenarios | lugares donde pasan las cosas | un parque fijo, con sitio para la cafetería |
 | Dirección | cámara que elige planos, sigue a quien habla y obedece al guion | elige planos sola; falta lo demás |
 | Diálogos | voz, labios sincronizados y subtítulos | por hacer |
 | Vídeo | grabar la escena en horizontal o en vertical | por hacer |
+
+## Norma
+
+Todos los personajes pueden hacer lo mismo. Uno nuevo aporta solo su aspecto (cuerpo, ropa, pelo, cara); los movimientos, los gestos, la mirada y los choques son comunes.
 
 ## Ejemplo de guion
 
