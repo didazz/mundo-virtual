@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Figura cómic 3D</title>
-<meta name="claude:search" content="Personaje 3D original estilo cómic que camina libremente por una plaza con árboles, bancos y fuente. Se dirige tocando el suelo, manteniendo el dedo o con las flechas; sonríe, te mira, salta, da volteretas, pelea con un robot, baila, saluda, pasea solo y se cambian la vista, el color de la cazadora, el contorno, la malla y los huesos. Sombreado cel shading con tinta y trama de puntos, hecho por código con Three.js.">
+<meta name="claude:search" content="Mundo virtual 3D de estilo cómic con una pareja de personajes originales en un parque con fuente, cafetería y heladería. Conversan en español con voz y labios sincronizados, dicen lo que escribes, pasean, bailan, pelean con un robot y piden comida y helados. Se dirigen tocando el suelo o con las flechas y la cámara va sola, como en el cine. Dibujado con tinta y trama de puntos, hecho por código con Three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -33,6 +33,7 @@ nav #carta{flex-wrap:wrap;justify-content:center;flex-basis:100%}
 #carta .no{background:var(--paper)}
 .dice{position:fixed;left:0;top:0;z-index:3;max-width:min(230px,60vw);background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;pointer-events:none;text-align:center}
 .dice::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;margin-left:-8px;background:var(--paper);border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.dice.bajo::after{bottom:auto;top:-11px;border-width:3px 0 0 3px}
 #acts.fight button:first-child{background:#6fd0e6}
 #acts.fight button:last-child{background:var(--paper)}
 #acts.fight button{touch-action:manipulation;user-select:none;-webkit-user-select:none;min-height:50px}
@@ -46,6 +47,11 @@ nav #carta{flex-wrap:wrap;justify-content:center;flex-basis:100%}
 #hud b:last-child i{background:#ff9b2e;transform-origin:right}
 #who{position:fixed;right:14px;top:14px;z-index:2;border:3px solid var(--ink);background:#6fd0e6}
 #who[hidden]{display:none}
+#voz{position:fixed;right:14px;top:72px;z-index:2;border:3px solid var(--ink);background:var(--paper)}
+#voz[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#dicho{display:flex;border:3px solid var(--ink);background:var(--paper);width:min(520px,100%)}
+#dicho[hidden]{display:none}
+#frase{flex:1;min-width:0;border:0;border-right:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
 nav{position:fixed;left:0;right:0;bottom:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
 nav div{display:flex;border:3px solid var(--ink);background:var(--paper)}
 button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
@@ -63,6 +69,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <h1>Figura cómic</h1>
 <p id="load" role="status">Preparando la figura…</p>
 <button id="who">Llevar a él</button>
+<button id="voz" aria-pressed="true">Voz</button>
 <canvas id="c" aria-label="Personaje de cómic en 3D en una plaza; toca el suelo para que camine"></canvas>
 <nav>
 <p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. Toca el café o la heladería para tomar algo. En Más están los movimientos y la lucha.</p>
@@ -70,10 +77,12 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <div id="carta" hidden role="group" aria-label="Pedir y comer"></div>
 <div id="views"><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
 <div id="faces" hidden role="group" aria-label="Expresión"></div>
-<div id="opts" hidden><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
+<div id="opts" hidden><button id="hablar" aria-expanded="false" aria-controls="dicho">Hablar</button><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
+<form id="dicho" hidden><input id="frase" maxlength="240" autocomplete="off" placeholder="Escribe qué dice" aria-label="Qué dice el personaje"><button>Decir</button></form>
 <div id="tint" hidden aria-label="Color de la cazadora"></div>
 </nav>
 <div id="hud" hidden><b><em id="nom">Ella</em><span><i></i></span></b><b><em id="rn">Robot</em><span><i></i></span></b></div>
+<script src="voces.js" defer></script>
 <script type="module">
 /* MUNDO */
 </script>

@@ -1,7 +1,7 @@
 /* ---------- cara pintada por parámetros y proyectada sobre la cabeza ----------
  o/w párpado izq./der. (0 cerrado, 1 abierto) · q párpado inferior · b cejas arriba · a cejas: 1 enfado, -1 pena · k ceja suelta
- s sonrisa · m boca abierta · c ancho de boca · t dientes apretados · d media sonrisa · x ojos en cruz · gx,gy mirada */
-const FACE0={o:1,w:1,q:0,b:0,a:0,k:0,s:.55,m:0,c:0,t:0,d:0,x:0,gx:0,gy:0},FK=Object.keys(FACE0);
+ s sonrisa · m boca abierta · c ancho de boca · t dientes apretados · d media sonrisa · l lengua en los dientes · x ojos en cruz · gx,gy mirada */
+const FACE0={o:1,w:1,q:0,b:0,a:0,k:0,s:.55,m:0,c:0,t:0,d:0,l:0,x:0,gx:0,gy:0},FK=Object.keys(FACE0);
 const EXP={normal:{},sonrisa:{s:1,m:.62,q:.12,b:.1,c:.25},risa:{o:.02,w:.02,q:.85,b:.45,s:1.15,m:1.05,c:.35},guino:{w:.02,q:.25,b:.2,k:.5,s:1,m:.3,d:.6,c:.1},sorpresa:{o:1.28,w:1.28,b:1.1,s:.05,m:1.3,c:-1.0},enfado:{o:.78,w:.78,q:.2,a:1,b:-.35,s:-.55,c:-.2},
  esfuerzo:{o:.8,w:.8,q:.3,a:1,b:-.3,s:-.1,m:.55,t:1,c:.1},dolor:{o:.03,w:.03,q:.45,a:-.35,b:-.4,s:-.7,m:.5,t:1},triste:{o:.72,w:.72,a:-1,b:.15,s:-.95,c:-.3,gy:-.5},pensar:{o:.85,w:.95,k:.9,b:.1,s:.1,d:.8,c:-.4},reto:{o:.72,w:.72,q:.25,a:.65,k:.5,s:.6,d:.9},ko:{x:1,a:-.5,b:.3,s:-.4,m:.75,c:-.5}};
 const mkFace=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const t=new THREE.CanvasTexture(c);t.anisotropy=8;return{c,g:c.getContext('2d'),t,W,H}};
@@ -40,7 +40,7 @@ function drawFace(T,f){const{g,W,H,t}=T;g.setTransform(1,0,0,1,0,0);g.clearRect(
   const cor=(cyL+cyR)/2,arc=x=>lerp(yu*.75+cor*.25,cor,min(1,(x/cw)**2)),row=(yT,h,k)=>{for(const q of[-1,1]){let x=.002;for(let i=0;i<6;i++){const w=[.064,.052,.05,.044,.042,.04][i]*k,hh=h*[1,.9,1.02,.86,.8,.74][i],X0=q*x,X1=q*(x+w),T=yT((X0+X1)/2),c=(X0+X1)/2,b=T-hh,ro=w*(i===2?.46:.3)*Math.sign(hh),p=new Path2D();
     p.moveTo(X0,T+.05*Math.sign(hh));p.lineTo(X0,b+abs(ro)*Math.sign(hh));p.quadraticCurveTo(X0,b,X0+q*abs(ro),b);p.lineTo(X1-q*abs(ro),b);p.quadraticCurveTo(X1,b,X1,b+abs(ro)*Math.sign(hh));p.lineTo(X1,T+.05*Math.sign(hh));p.closePath();fill(p,['#fffdf6','#fbf6ea','#f4ecdc','#e6d9c8','#d3c1b2','#bca79c'][i]);line(p,'rgba(96,52,58,.72)',.0085);x+=w}}};
   if(f.t>.5){const y=yu*.75+cor*.25-dp*.45;row(()=>y+.085,.085,1);row(()=>y-.085,-.083,.86)}
-  else row(arc,min(.088,dp*.6+.012),1);
+  else row(arc,min(.088,dp*.6+.012),1);if(f.l>.25){g.fillStyle='#e8767a';g.beginPath();g.ellipse(0,yu-dp*(1.15-.5*f.l),cw*.5,dp*.42,0,0,7);g.fill()}
   const sh_=new Path2D();sh_.moveTo(-cw,cyR+.03);sh_.bezierCurveTo(-cw*.5,yu+.03,cw*.5,yu+.03,cw,cyL+.03);sh_.lineTo(cw,cyL);sh_.bezierCurveTo(cw*.5,yu-.02,-cw*.5,yu-.02,-cw,cyR);sh_.closePath();fill(sh_,'rgba(80,30,45,.3)');g.restore()}
  const pk=yu+.066+.012*(1-abs(S_)),u=new Path2D();u.moveTo(-cw*1.03,cyR+.004);u.bezierCurveTo(-cw*.6,(cyR+pk)/2+.012,-cw*.28,pk+.004,-cw*.14,pk);u.bezierCurveTo(-cw*.06,pk,-.01,pk-.01,0,pk-.01);u.bezierCurveTo(.01,pk-.01,cw*.06,pk,cw*.14,pk);u.bezierCurveTo(cw*.28,pk+.004,cw*.6,(cyL+pk)/2+.012,cw*1.03,cyL+.004);u.bezierCurveTo(cw*.5,yu,-cw*.5,yu,-cw*1.03,cyR+.004);u.closePath();fill(u,he?'#b56b58':'#d4545c');
  line(bz(top),'rgba(60,18,28,.9)',f.m<.05?.016:.012);

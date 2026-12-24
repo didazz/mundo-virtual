@@ -9,10 +9,10 @@ Propuesta de partida; se irá ajustando.
 | Pieza | Qué hace | Estado |
 |---|---|---|
 | Guion | un texto con escenas, personajes, diálogos y acciones que el mundo interpreta | por hacer |
-| Personajes | aspecto, voz, gestos y movimientos de cada uno | ella, él y el robot, sin voz |
+| Personajes | aspecto, voz, gestos y movimientos de cada uno | ella, él, camarero y heladera, cada uno con su voz; el robot, sin voz |
 | Escenarios | lugares donde pasan las cosas | un parque fijo con café y heladería donde comer y beber |
 | Dirección | cámara que elige planos, sigue a quien habla y obedece al guion | elige planos sola; falta lo demás |
-| Diálogos | voz, labios sincronizados y subtítulos | por hacer |
+| Diálogos | voz, labios sincronizados y subtítulos | hecho; falta escribir conversaciones enteras desde la página |
 | Vídeo | grabar la escena en horizontal o en vertical | por hacer |
 
 ## Norma

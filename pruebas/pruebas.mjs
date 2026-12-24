@@ -93,6 +93,44 @@ const PRUEBAS = {
     exige(r.habla > .2 && r.ella && r.el && !r.juntos && r.mira > .7 && r.pasos_cm < 150, JSON.stringify(r));
     return `hablan el ${(100 * r.habla).toFixed(0)} % del tiempo, por turnos; se miran el ${(100 * r.mira).toFixed(0)} %`;
   },
+  // la boca sigue a la frase, hablan de uno en uno y los labios esperan a que suene la voz
+  async voz(p) {
+    const r = await p.evaluate(async () => {
+      const f = figura, L = Object.values(f.TEMAS).flat(2).map(l => l.match(/^(.):(.*?)(?: >(\w+))?$/)), mal = [], ritmo = [];
+      for (const l of L) { if (!l || !'EL'.includes(l[1])) { mal.push('formato'); continue; } const v = f.visemas(l[2]), n = l[2].replace(/[^a-záéíóúüñ]/gi, '').length / v.dur; ritmo.push(n);
+        let t = 0; for (const e of v.ev) { if (!(e[1] > e[0]) || Math.abs(e[0] - t) > 1e-6) mal.push(l[2]); t = e[1]; } if (n < 8 || n > 17) mal.push(n.toFixed(1) + ' letras/s: ' + l[2]); }
+      // las consonantes de labios cierran la boca y las vocales la abren
+      f.manual = 1; f.duo(true); let T = 50; f.tick(T); f.di(f.fig, 'Mamá compró pan para mi papá'); f.di(f.hfig, 'Y yo, agua'); let cerr = 0, nc = 0, abre = 0, juntos = 0, orden = [];
+      for (let i = 0; i < 60 * 9; i++) { f.tick(T += 1 / 60); const S = f.DICE.filter(d => d.on && !d.fin); if (S.length > 1) juntos++; const d = S[0]; if (!d) continue; if (orden.at(-1) !== d.q) orden.push(d.q); const b = f.labios(d.G), e = d.v.ev[d.i]; if (!b || !e) continue;
+        if (e[6] === 'P' && d.k + .03 > (e[0] + e[1]) / 2 && d.k + .03 < e[1]) { nc++; if (b[0] < .06) cerr++; } abre = Math.max(abre, b[0]); }
+      while (f.DICE.length) f.tick(T += 1 / 60);
+      // voz simulada: empieza tarde y dura más de lo previsto
+      let ini = 0, fin = 0; const voz = {name: 'Prueba', lang: 'es-ES', localService: true}, dur = 2600, ahora = () => performance.now();
+      Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: {getVoices: () => [voz], cancel() {}, speak(u) { setTimeout(() => { ini = ahora(); u.onstart(); setTimeout(() => { fin = ahora(); u.onend(); }, dur); }, 500); }}});
+      Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', {configurable: true, writable: true, value: null});
+      Object.defineProperty(navigator, 'userActivation', {configurable: true, value: {hasBeenActive: true}});
+      const t0 = ahora(); let antes = 0, k = 0, mueve = 0, tarde = 0; f.di(f.fig, 'Hola, buenas tardes a todo el mundo'); 
+      while (ahora() - t0 < 4200) { f.manual = 0; await new Promise(q => setTimeout(q, 15)); T += .016; f.tick(ahora() / 1000); const b = f.labios(f.fig); if (b) { if (!ini) antes++; else if (!fin) mueve++; else tarde++; } }
+      return {frases: L.length, mal: mal.slice(0, 5), ritmo: [Math.min(...ritmo).toFixed(1), Math.max(...ritmo).toFixed(1)], cierra: cerr / nc, nc, abre, juntos, orden, antes, mueve, tarde, sono: !!fin};
+    });
+    exige(!r.mal.length && r.cierra > .9 && r.nc > 10 && r.abre > .7 && !r.juntos && r.orden.join() === 'ella,el' && r.sono && !r.antes && r.mueve > 5 && r.tarde <= 1, JSON.stringify(r));
+    return `${r.frases} frases a ${r.ritmo.join('-')} letras por segundo; la boca cierra en ${(100 * r.cierra).toFixed(0)} % de las p, b y m`;
+  },
+  // cada frase fija tiene su grabación, y la boca se abre a la vez que suena
+  async grabaciones(p) {
+    // las frases sueltas del código también tienen que estar en la lista de lo que se graba
+    const src = fs.readdirSync(path.join(RAIZ, 'src')).map(f => fs.readFileSync(path.join(RAIZ, 'src', f), 'utf8')).join('\n'), sueltas = [...src.matchAll(/\bdi\([^']{0,40}'(¿[^']+|¡[^']+|[A-Z][^']{4,})'(?::'([^']+)')?[,)]/g)].flatMap(m => [m[1], m[2]]).filter(Boolean);
+    const r = await p.evaluate(async sueltas => {
+      const f = figura, L = f.todas(), faltan = L.filter(k => !VOCES[k]), fuera = sueltas.filter(t => t !== '¡De ' && !L.some(k => k.endsWith('|' + t))), C = new OfflineAudioContext(1, 1, 22050), N = 31, sum = Array(N).fill(0); let peor = 0, n = 0;
+      for (const k of L) { if (!VOCES[k]) continue; const b = Uint8Array.from(atob(VOCES[k].a), c => c.charCodeAt(0)).buffer, B = await C.decodeAudioData(b), x = B.getChannelData(0), sr = B.sampleRate, v = f.desdeClip(k.split('|')[1], VOCES[k].ev, B.duration); peor = Math.max(peor, Math.abs(B.duration - v.dur));
+        const H = .01, T = Math.floor(B.duration / H), env = [], m = [], d = {v}; for (let i = 0; i < T; i++) { let s = 0; const a = Math.floor(i * H * sr), z = Math.floor((i + 1) * H * sr); for (let j = a; j < z; j++) s += x[j] ** 2; env.push(Math.sqrt(s / (z - a))); m.push((f.forma(d, i * H) || [0])[0]); }
+        const med = A => A.reduce((a, b) => a + b, 0) / A.length, em = med(env), mm = med(m), se = Math.sqrt(med(env.map(e => (e - em) ** 2))), sm = Math.sqrt(med(m.map(e => (e - mm) ** 2)));
+        for (let q = 0; q < N; q++) { const lag = (q - 15) * 2; let s = 0, c = 0; for (let i = 0; i < T; i++) if (i + lag >= 0 && i + lag < T) { s += (env[i + lag] - em) * (m[i] - mm); c++; } sum[q] += s / c / se / sm; } n++; }
+      const mejor = sum.indexOf(Math.max(...sum)); return {frases: L.length, faltan: faltan.slice(0, 4), fuera, peor, desfase_ms: (mejor - 15) * 20, parecido: sum[mejor] / n, lejos: (sum[0] + sum[30]) / 2 / n, vocales: L.filter(k => { const v = f.visemas(k.split('|')[1]), e = VOCES[k].ev; return e.length === v.pal.length && e.reduce((a, w) => a + w.length / 2 - 1, 0) === v.ev.filter(x => /[aeiou]/.test(x[6])).length; }).length};
+    }, sueltas);
+    exige(!r.faltan.length && !r.fuera.length && sueltas.length > 6 && r.peor < .3 && Math.abs(r.desfase_ms) <= 60 && r.parecido > .3 && r.parecido - r.lejos > .25, JSON.stringify({...r, sueltas: sueltas.length}));
+    return `${r.frases} frases grabadas; labios y sonido a ${Math.abs(r.desfase_ms)} ms (parecido ${r.parecido.toFixed(2)})`;
+  },
   // el motor de choques vale para cualquier lugar: un gimnasio inventado aquí mismo, sin escribir ni una colisión
   async gimnasio(p) {
     const r = await p.evaluate(() => {

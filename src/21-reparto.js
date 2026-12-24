@@ -53,17 +53,19 @@ const hello=()=>{if(busy()||F||sit)return;if(!dest)facing=camYaw();greet=1};
 
 
 /* ---------- conversación ----------
- Por turnos: quien habla mueve la boca, gesticula y a ratos aparta la mirada; quien escucha le mira, asiente y reacciona. Vale para cualquier pareja. */
+ Por turnos y con frases de verdad (TEMAS, en 20b-voz): quien habla mueve la boca, gesticula y a ratos aparta la mirada; quien escucha le mira, asiente y reacciona. Vale para cualquier pareja. */
 const CH={on:0,who:0,w:3,t:0,d:0,n:0};
 const open_to=a=>a+clamp(wrap(cy_(fig)-a),-.55,.55);   // de cara al otro, algo abierto a la cámara
-const quiet=()=>!dest&&wm<.05&&!hold&&!keys.size&&faceSel==='auto'&&(!busy()||act.name==='charla'||act.name==='encoge')&&!cita&&(!sit||sit.st==='sentado'&&!sit.acc)&&!SV.habla;
+const quiet=()=>!dest&&wm<.05&&!hold&&!keys.size&&faceSel==='auto'&&(!busy()||act.name==='charla'||act.name==='encoge')&&!cita&&(!sit||sit.st==='sentado'&&!sit.acc)&&!SV.habla&&SV.st!=='pide'&&SV.st!=='anota';
+const bolsa={};function tema(k){let L=bolsa[k];if(!L?.length)L=bolsa[k]=TEMAS[k].map((_,i)=>[rnd(),i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);return TEMAS[k][L.pop()]}   // no repite hasta agotarlos
 function chat(dt){let ok=!still&&!F&&LEAD.position.distanceTo(MATE.position)<13&&quiet();if(ok)swap(EL,()=>{ok=quiet()});
  const each=f=>{f(0,MATE.position);swap(EL,()=>f(1,LEAD.position))};
  if(!ok){if(CH.on)each(()=>{AT.sp=0});CH.on=0;CH.w=max(CH.w,2.5);return}
- if(!CH.on){if((CH.w-=dt)>0)return;CH.on=1;CH.n=4+Math.floor(rnd()*4);CH.t=CH.d=0;CH.who=rnd()<.5?1:0}
- if((CH.t+=dt)>=CH.d){if(CH.n--<=0){each(()=>{AT.sp=0});CH.on=0;CH.w=7+rnd()*8;return}
-  CH.who^=1;CH.t=-.4;CH.d=2+rnd()*2.6;CH.g=0;CH.nd=.7+rnd();CH.lk=.9+rnd()*1.2;CH.re=pick(['sonrisa','sonrisa','risa','sorpresa','pensar'])}
- each((i,O)=>{const P=fig.position,a=Math.atan2(O.x-P.x,O.z-P.z),talks=CH.who===i&&CH.t>0;AT.m='otro';AT.t=.6;AT.sp=talks&&CH.t<CH.d-.3?1:0;
+ if(!CH.on){if((CH.w-=dt)>0||alguien())return;CH.on=1;CH.L=tema(sit?'mesa':held&&rnd()<.8?'helado':'parque');CH.n=0;CH.p=.4;CH.t=0}
+ if(!alguien()){if((CH.p-=dt)<=0){const l=CH.L[CH.n++];if(!l){each(()=>{AT.sp=0});CH.on=0;CH.w=7+rnd()*8;return}
+   const[,q,txt,re]=l.match(/^(.):(.*?)(?: >(\w+))?$/);CH.who=(q==='E')===(LEAD===ELLA)?0:1;CH.t=0;CH.g=0;CH.p=.25+rnd()*.4;CH.nd=.7+rnd();CH.lk=.9+rnd()*1.2;CH.re=re;di(CH.who?MATE:LEAD,txt);CH.d=DICE[DICE.length-1].v.dur}}
+ else CH.t+=dt;
+ each((i,O)=>{const P=fig.position,a=Math.atan2(O.x-P.x,O.z-P.z),talks=!!suenaYa(fig);AT.m='otro';AT.t=.6;AT.sp=talks?1:0;
   if(CI.on&&!sit&&facing===null&&!busy()&&abs(wrap(a-fig.rotation.y))>.8)facing=open_to(a);
-  if(CH.who===i){if(talks&&!CH.g){CH.g=1;if(!busy()&&!sit&&!held&&facing===null)play(rnd()<.75?'charla':'encoge')}if(CH.t>CH.lk&&CH.t<CH.lk+.7){AT.m='lado';AT.y=(i?-1:1)*.5;AT.p=.1}}
-  else{if(CH.t>CH.nd&&CH.t<CH.nd+dt*1.5)AT.nod=0;if(CH.t>CH.d-1&&moodT<=0)say(CH.re,1.8)}})}
+  if(CH.who===i){if(talks&&!CH.g){CH.g=1;if(CH.d>1.4&&!busy()&&!sit&&!held&&facing===null)play(rnd()<.75?'charla':'encoge')}if(talks&&CH.t>CH.lk&&CH.t<CH.lk+.7){AT.m='lado';AT.y=(i?-1:1)*.5;AT.p=.1}}
+  else{if(CH.t>CH.nd&&CH.t<CH.nd+dt*1.5)AT.nod=0;if(CH.re&&CH.t>CH.d-.35){say(CH.re,1.8);CH.re=null}}})}

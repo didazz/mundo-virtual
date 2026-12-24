@@ -25,10 +25,6 @@ const colBarra=[-20.5,-12.9],HP_=(x,z,yaw=0)=>({x,z,yaw});
 // el pelo de la heladera va fijo a la cabeza
 function peloFijo(N_){const M=N_.G.matrixWorld.clone().invert().multiply(N_.B.head.matrixWorld).multiply(skel.boneInverses[ix.head]),q=Q().setFromRotationMatrix(M);GP.forEach((R,i)=>R.forEach((p,j)=>{const b=N_.B['h'+i+'_'+j];b.position.copy(p).applyMatrix4(M);b.quaternion.copy(q)}))}
 
-/* ---------- bocadillos ---------- */
-const DICE=[];function dice(G,b,txt,s=2.6){for(const d of DICE)if(d.G===G)d.t=0;const e=document.createElement('div');e.className='dice';e.textContent=txt;document.body.append(e);DICE.push({G,b,e,t:s})}
-function globos(dt){for(let i=DICE.length;i--;){const d=DICE[i];d.t-=dt;if(d.t<=0||F){d.e.remove();DICE.splice(i,1);continue}const p=_a.setFromMatrixPosition(d.b.head.matrixWorld);p.y+=3.2;p.project(cam);const w=d.e.offsetWidth/2+8,h=d.e.offsetHeight;d.e.style.visibility=p.z<1?'visible':'hidden';d.e.style.transform=`translate(${clamp((p.x+1)/2*innerWidth,w,innerWidth-w)-w+8}px,${clamp((1-p.y)/2*innerHeight-h-12,10,innerHeight-190)}px)`}}
-
 /* ---------- sentarse, comer y beber ---------- */
 const boca=()=>{const c=HM.elements;return V(0,-.6,1.0).applyMatrix4(HM).applyMatrix4(skel.boneInverses[ix.head]).applyMatrix4(B.head.matrixWorld)};
 const deAqui=(x,y,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),fig.rotation.y).add(fig.position).setY(y),sitioDe=(g,o=_a)=>o.set(g.position.x-sin(g.rotation.y)*2.6,0,g.position.z-cos(g.rotation.y)*2.6);
@@ -80,7 +76,7 @@ const GESTO={
  patata:{T:2.5,n:t=>.04*ss(.8,1.1,t)*ss(1.7,1.5,t),f(t,H,s){const c=s.c,r=H.R[0],fz=V(0,0,1).applyAxisAngle(V(0,1,0),fig.rotation.y),g=PLA(-.72,1.5,.1),q=boca().addScaledVector(fz,.62).add(V(0,-.12,0));
   H.R=[tramo(t,[[0,r],[.5,g],[.62,g],[1.15,q],[1.5,q],[2.1,r],[2.5,r]]),V(.7,-.5,-.3),t>.45&&t<1.6?PINZA:ABIERTA];c.pinza=t>.55&&t<1.4;AT.co=t>.7&&t<1.6?1:0;AT.bo=.6*ss(.95,1.15,t)*ss(1.45,1.38,t);if(t>.55&&!s.acc.ya){s.acc.ya=1;c.p--;c.plato.p.quedan(c.p)}if(t>1.4&&!s.acc.b){s.acc.b=1;AT.ch=1}}}};
 const puede={beber:c=>c&&c.vaso&&c.vaso.st==='mesa'&&(c.vaso.nivel??1)>.02,morder:c=>c&&c.plato&&c.plato.st==='mesa'&&c.b<5,patata:c=>c&&c.plato&&c.plato.st==='mesa'&&c.p>0};
-function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:0};return}}if(s.ocio>0||AT.sp||SV.habla)return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:0}}else s.ocio=1}
+function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:0};return}}if(s.ocio>0||AT.sp||CH.on||SV.habla)return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:0}}else s.ocio=1}
 
 /* ---------- ir a un sitio concreto ---------- */
 function citaStep(dt){const c=cita,P=fig.position,D=hypot(P.x-c.x,P.z-c.z);if(fig===LEAD&&(hold||keys.size)){cancela();return}
@@ -121,15 +117,15 @@ function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.p
  if(SV.luego&&!cita&&!sit){const{a,p}=SV.luego;if(hypot(LEAD.position.x-p[0],LEAD.position.z-p[1])<4){SV.luego=null;dest=null;hazlo(a)}else if(!dest||hypot(dest[0]-p[0],dest[1]-p[1])>4)SV.luego=null}
  for(const M of MESAS)for(const h of M.s){const s=SV.d.find(s=>s.M===M&&s.s===h.s);let u=MESA.D+MESA.C-.4;if(s&&['entra','gira','baja','aparta','sube'].includes(s.st)||s&&s.st==='sale')u=s.st==='aparta'?lerp(MESA.D,MESA.E,ss(0,.55,s.t))+MESA.C:MESA.E+MESA.C;else if(s&&(s.st==='arrima'||s.st==='sentado'))u=(s.st==='sentado'?MESA.D:lerp(MESA.E,MESA.D,ss(0,.55,s.t)))+MESA.C;
   const rig_=s&&['baja','arrima','sentado','aparta','sube'].includes(s.st);h.u=rig_?u:h.u+(u-h.u)*(1-Math.exp(-dt*7));const p=cafeAt(M.x+h.s*h.u,M.z);h.G.position.set(p[0],0,p[1])}
- if(lej)return;SV.t+=dt;SV.habla=max(0,SV.habla-dt);const S0=SV.st,sal=s=>{SV.st=s;SV.t=0;carta()};
+ if(lej)return;SV.t+=dt;if(SV.st!=='anota')SV.habla=0;const S0=SV.st,sal=s=>{SV.st=s;SV.t=0;carta()};
  if(S0==='van'){if(SV.d.every(s=>s.st==='sentado'))sal('viene')}
- if(S0==='pide'){SV.esp=(SV.esp||0)+dt;if(SV.esp>(SV.ped?4:10)){const p=SV.ped&&(SV.ped.beb||SV.ped.com)?SV.ped:{beb:'refresco',com:'burger'};SV.ped=null;SV.d.forEach((s,i)=>{const q=s.f===LEAD?p:{beb:pick(['cafe','zumo','refresco']),com:p.com||rnd()<.4?'burger':null};quita(s.c);s.c={b:0,p:NPAT,q};const txt=frase(q);if(s.f===LEAD)di(s.f,txt[0].toUpperCase()+txt.slice(1)+', por favor',2.6);s.txt='Para mí, '+txt});SV.habla=duo&&SV.d.length>1?5:2.6;sal('anota')}}
- if(S0==='anota'){const o=SV.d.find(s=>s.f!==LEAD);if(o&&SV.t>2.7&&o.txt){di(o.f,o.txt,2.3);o.txt=null}if(SV.t>(o?5:2.7)){di(NPC.camarero.G,'¡Marchando!',1.6);sal('vaBarra')}}
+ if(S0==='pide'){SV.esp=(SV.esp||0)+dt;if(SV.esp>(SV.ped?4:10)){const p=SV.ped&&(SV.ped.beb||SV.ped.com)?SV.ped:{beb:'refresco',com:'burger'};SV.ped=null;SV.d.forEach((s,i)=>{const q=s.f===LEAD?p:{beb:pick(['cafe','zumo','refresco']),com:p.com||rnd()<.4?'burger':null};quita(s.c);s.c={b:0,p:NPAT,q};const txt=frase(q);if(s.f===LEAD)di(s.f,txt[0].toUpperCase()+txt.slice(1)+', por favor',2.6);s.txt='Para mí, '+txt});SV.habla=1;sal('anota')}}
+ if(S0==='anota'){const o=SV.d.find(s=>s.f!==LEAD);if(o&&SV.t>.5&&!alguien()&&o.txt){di(o.f,o.txt,2.3);o.txt=null}if(SV.t>.8&&!(o&&o.txt)&&!alguien()){di(NPC.camarero.G,'¡Marchando!',1.6);sal('vaBarra')}}
  if(S0==='llama'&&SV.t>1)sal('viene');
  if((SV.r=(SV.r||0)+dt)>.25){SV.r=0;carta()}
  if(S0==='seVan'&&!SV.d.some(s=>s.f===LEAD?sit===s:duo&&EL.s.sit===s)){const q=cafeIn(LEAD.position.x,LEAD.position.z);if(!dentro||SV.t>25||hypot(q[0]-SV.M.x,q[1]-SV.M.z)>9)sal(SV.d.some(s=>s.c.vaso||s.c.plato)?'recoge':'')}
  // hablan: quien tenga el bocadillo mueve la boca y los demás le miran
- const quien=DICE.find(d=>d.t>.5);if(SV.st&&SV.habla||['pide','anota'].includes(SV.st))cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.camarero;AT.m='otro';AT.t=.5});else if(HE_.st&&HE_.st!=='van')cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.heladera;AT.m='otro';AT.t=.5});
+ const quien=DICE.find(d=>d.on&&!d.fin);if(SV.st&&SV.habla||['pide','anota'].includes(SV.st))cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.camarero;AT.m='otro';AT.t=.5});else if(HE_.st&&HE_.st!=='van')cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.heladera;AT.m='otro';AT.t=.5});
  else cada(()=>{const o=fig===ELLA?hfig:ELLA;if(peer&&(peer===NPC.camarero||peer===NPC.heladera)){peer={B:o===ELLA?HERB:HB,fig:o};AT.sp=0}});
  for(const k in NPC){const N_=NPC[k];swap(N_,()=>{lt=t;peer={B:LEAD===ELLA?HERB:HB,fig:LEAD};AT.sp=quien&&quien.G===fig?1:0;if(cerca_()&&AT.m!=='cam'){AT.m='otro';AT.t=.5}k==='camarero'?camarero(dt,t):heladera(dt,t);unclip(ARM,dt)})}
  heladoStep(dt);helados()}
