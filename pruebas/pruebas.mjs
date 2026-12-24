@@ -182,13 +182,13 @@ const PRUEBAS = {
         const mide = q => { const s = f.sit; if (!s) return; const h = f.huesos, m = f.boca(), a = s.acc;
           for (const b of ['hips', 'hand', 'handL', 'head']) { const v = new V().setFromMatrixPosition(h[b].matrixWorld), o = prev[q + b]; if (!isFinite(v.x)) nan++; if (o && v.distanceTo(o) > salto) { salto = v.distanceTo(o); donde = [q, b, s.st, s.t.toFixed(2), a?.k, a?.t.toFixed(2)].join(' '); } prev[q + b] = v; }
           if (a?.k === 'beber' && a.t > 2 && a.t < 2.8) { const g = s.c.vaso, l = g.localToWorld(new V(0, g.h, -g.r)); vaso = Math.max(vaso, l.distanceTo(m)); }
-          if (a?.k === 'morder' && a.t > 1.74 && a.t < 1.84) { const b = s.c.plato.b, [x, z] = f.MORD[a.n0]; burger = Math.max(burger, b.localToWorld(new V(x, .55, z + .34)).distanceTo(m)); } };
+          if (a?.k === 'morder' && a.t > 1.74 && a.t < 1.84) { const b = s.c.plato.b, q = f.bocados(s.c.plato.k)[a.n0]; burger = Math.max(burger, b.localToWorld(new V(q.x, q.y, q.z + Math.min(.33, q.mano.z1 - q.z - .06))).distanceTo(m)); } };
         // el camarero: la mano va con lo que lleva, nada da saltos y los codos no se van a la espalda
         const ant = new Map(), camarero = () => { const C = f.NPC.camarero; for (const { o, k: q } of new Set([...C.items || [], ...f.SV.st === 'recoge' ? C.rec : []])) { const p = o.position, a = ant.get(o); if (a && o.visible) brinco = Math.max(brinco, a.distanceTo(p)); if (o.visible) ant.set(o, p.clone()); if (o.st === 'mano') { lleva++; const g = f.conNPC('camarero', () => f.agarre('')); sirve = Math.max(sirve, q === 'vaso' ? g.distanceTo(p.clone().add(new V(0, o.g, 0))) : g.distanceTo(p) - 1.2); } } };
         const W = [{B: f.huesos, fig: f.fig}, {B: f.conEl(() => f.huesos), fig: c ? f.EL.s.fig : f.hfig}, f.NPC.camarero];
         const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; camarero(); if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (k % 9 === 0) for (const w of W) { for (const [h, c, G] of f.invade(w, .3)) if (!(/hips/.test(c) && G === 'silla') && h * 10 > dentro_) { dentro_ = +(h * 10).toFixed(1); cual = c + '/' + G; } for (const v of W) if (v.fig !== w.fig && v.fig.position.distanceTo(w.fig.position) < 6) { const [h, c] = f.solapan(w, v); if (h * 10 > pisan) { pisan = +(h * 10).toFixed(1); quien = c; } } } if (fin && fin()) return true; } return !fin; };
         const o = {}; f.pideCafe(); o.sentados = corre(45, () => f.SV.d.length === 2 && f.SV.d.every(s => s.st === 'sentado')); o.piden = corre(20, () => f.SV.st === 'pide'); corre(.5); for (const k of ['zumo', 'burger', 'listo']) document.querySelector(`[data-c="p:${k}"]`).click();
-        o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(260, () => d.every(c => (!c.plato || c.b === f.MORD.length && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
+        o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(260, () => d.every(c => (!c.plato || (!c.plato.b || c.b === f.bocados(c.plato.k).length) && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
         o.dentro = f.dentro(); f.levanta(); o.dePie = corre(15, () => !f.sit && !f.conEl(() => f.sit)); f.ir(10, 10); corre(12); o.fuera = !f.dentro(); o.recogido = corre(20, () => !f.SV.st);
         return {...o, vaso_cm: +(vaso * 10).toFixed(1), sirve_cm: +(sirve * 10).toFixed(1), brinco_cm: +(brinco * 10).toFixed(1), lleva, burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, dentro_cm: dentro_, cual, pisan_cm: pisan, quien, nan, seg: Math.round(k / 60)};
       }, cambia);
@@ -197,11 +197,32 @@ const PRUEBAS = {
     }
     return txt.join(' / ');
   },
+  // comer no depende de lo que se coma: todo lo de la carta y tres cosas inventadas aquí, de las que solo se da la forma
+  async comidas(p) {
+    const r = await p.evaluate(() => {
+      const f = figura, V = f.V3, C = f.CARTA, R = {}; let T = 50, nan = 0; f.manual = 1; f.setCine(false); f.VIDA.auto = false; f.PRI.pausa = 1e9;
+      const liso = {n: 'x', un: 'x', re: 'xxxx', en: 'x', precio: ''}, caja = (x, y, z, a, b, c) => Math.max(Math.abs(x) - a, Math.abs(y - b) - b, Math.abs(z) - c);
+      C.manzana = {...liso, morder: {caja: [[-.7, -.1, -.7], [.7, 1.2, .7]], f: (x, y, z) => Math.hypot(x, y - .52, z) - .5, color: () => '#d8392f'}};
+      C.lasana = {...liso, con: 'dados', morder: {caja: [[-1, -.1, -.8], [1, .8, .8]], f: (x, y, z) => caja(x, y, z, .85, .3, .65), color: () => '#e0a04e'}};
+      C.dados = {...liso, picar: {num: 5, L: .3, color: '#ffe08a', en: '#ffffff', uno: 'Dado', pieza: () => new f.THREE.BoxGeometry(.2, .3, .2)}};
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); if (!isFinite(f.agarre('').x)) nan++; if (fin && fin()) return true; } return !fin; };
+      f.pideCafe(); corre(45, () => f.SV.st === 'pide'); f.SV.st = 'comen'; const s = f.sit;
+      const hace = (k, t, ve) => { s.ocio = 1e9; s.acc = {k, t: 0}; f.CH.w = 1e9; corre(t, () => { ve?.(s.acc?.t || 0); return !s.acc; }); };
+      for (const k of [...f.platos(), 'manzana', 'lasana']) { f.ponDelante(s, {com: k}); const c = s.c, o = R[k] = {boca: 0, mano: 0}; corre(.3);
+        if (C[k].morder) { const B = f.bocados(k); o.n = B.length; let g = 0; while (f.puede.morder(c) && g++ < 12) { const q = B[c.b]; hace('morder', 2, t => { if (t > 1.74 && t < 1.84) o.boca = Math.max(o.boca, c.plato.b.localToWorld(new V(q.x, q.y, q.z + Math.min(.33, q.mano.z1 - q.z - .06))).distanceTo(f.boca())); if (t > .9 && t < 1.8) { let d = 9; const g = c.plato.b.worldToLocal(f.agarre('')); for (const v of B[c.b - 1]?.quedan || B[0].quedan) d = Math.min(d, Math.hypot(v.x - g.x, v.z - g.z)); o.mano = Math.max(o.mano, d); } }); s.acc = null; } o.queda = B.length - c.b; }
+        if (c.plato.lado) { let m = 9; const n0 = c.p; hace('picar', 3.8, t => { if (t > 1.3 && t < 1.45 && c.fr) m = Math.min(m, c.fr.localToWorld(new V(0, -c.fr.L / 2, 0)).distanceTo(f.boca()), c.fr.localToWorld(new V(0, c.fr.L / 2, 0)).distanceTo(f.boca())); }); o.pica = m; o.uno = n0 - c.p; } }
+      for (const k of f.bebidas()) { f.ponDelante(s, {beb: k}); const c = s.c, o = R[k] = {bebe: 0}; corre(.3); hace('beber', 5, t => { if (t > 2 && t < 2.8) o.bebe = Math.max(o.bebe, c.vaso.localToWorld(new V(0, c.vaso.h, -c.vaso.r)).distanceTo(f.boca())); }); o.baja = 1 - c.vaso.nivel; }
+      return {R, nan};
+    });
+    for (const [k, o] of Object.entries(r.R)) exige(!r.nan && (o.n === undefined || o.n >= 3 && o.n <= 10 && !o.queda && o.boca < .4 && o.mano < .45) && (o.pica === undefined || o.pica < .4 && o.uno === 1) && (o.bebe === undefined || o.bebe < .3 && o.baja > .2), k + ' ' + JSON.stringify(o));
+    const m = q => Math.max(...Object.values(r.R).map(o => o[q] || 0)) * 10;
+    return `${Object.keys(r.R).length} cosas, dos inventadas: ${Object.entries(r.R).filter(v => v[1].n).map(([k, o]) => k + ' ' + o.n).join(', ')} bocados; a ${m('boca').toFixed(1)} cm de la boca como mucho, bebidas a ${m('bebe').toFixed(1)}`;
+  },
   // en la heladería: eligen sabor, se lo dan en la mano y se lo comen; al bailar o pasear no se rompe
   async helado(p) {
     const r = await p.evaluate(() => {
       const f = figura; let T = 50, lejos = 0, lam = 0, min = 9, nb = 0, fin_ = 0, ma = null, golpe = 0, alza = -9, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
-      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (!f.held && fin_ >= 0 && lam) { fin_++; const m = f.agarre(''), l = f.fig.worldToLocal(m.clone()); if (ma && fin_ < 90) golpe = Math.max(golpe, l.distanceTo(ma)); ma = l; if (fin_ > 90 && !f.actual()) alza = Math.max(alza, l.y); } else if (f.held) { fin_ = 0; ma = f.fig.worldToLocal(f.agarre('')); } const h = f.held, u = h ? h.c || 0 : 0; if (h && !f.actual() && h.a > .99) { const L = f.LAM[Math.min(h.n, 8)], p = h.G.localToWorld(new V(0, L[0], -L[1])); if (h.n < f.NLAM) { if (u > 1.2 && u < 1.6) lejos = Math.max(lejos, p.distanceTo(f.boca())); const g = f.lenguaDe(f.fig); if (g.visible && u > 1.1 && u < 1.7) { lam++; min = Math.min(min, g.localToWorld(new V(0, 0, .42)).distanceTo(p)); } } else if (u > 1.32 && u < 1.4) { nb++; lejos = Math.max(lejos, p.distanceTo(f.boca())); } } if (fin && fin()) return true; } return !fin; };
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (!f.held && fin_ >= 0 && lam) { fin_++; const m = f.agarre(''), l = f.fig.worldToLocal(m.clone()); if (ma && fin_ < 90) golpe = Math.max(golpe, l.distanceTo(ma)); ma = l; if (fin_ > 90 && !f.actual()) alza = Math.max(alza, l.y); } else if (f.held) { fin_ = 0; ma = f.fig.worldToLocal(f.agarre('')); } const h = f.held, u = h ? h.c || 0 : 0; if (h && !f.actual() && h.a > .99) { const L = f.toque(h.s, h.n), p = h.G.localToWorld(new V(0, L[0], -L[1])); if (h.n < f.CARTA[h.s].lamer.lam) { if (u > 1.2 && u < 1.6) lejos = Math.max(lejos, p.distanceTo(f.boca())); const g = f.lenguaDe(f.fig); if (g.visible && u > 1.1 && u < 1.7) { lam++; min = Math.min(min, g.localToWorld(new V(0, 0, .42)).distanceTo(p)); } } else if (u > 1.32 && u < 1.4) { nb++; lejos = Math.max(lejos, p.distanceTo(f.boca())); } } if (fin && fin()) return true; } return !fin; };
       const o = {}; f.pideHelado(); o.llegan = corre(40, () => f.HE_.st === 'elige'); document.querySelector('[data-c="s:choco"]').click(); o.dados = corre(40, () => f.HE_.st === ''); o.dos = !!f.held && f.held.s === 'choco' && !!f.conEl(() => f.held);
       f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(90, () => !f.held && !f.conEl(() => f.held)); corre(11);
       return {...o, lam, nb, golpe_cm: +(golpe * 10).toFixed(1), alza: +alza.toFixed(1), lengua_cm: +(min * 10).toFixed(1), boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
@@ -282,7 +303,7 @@ const R=new Map();for(const L of H.values()){L.sort((a,b)=>a.d-b.d);for(let i=0;
   // entiende frases normales, en orden, y no se cree lo que se niega
   async ordenes(p) {
     const C = {'que vayan al cine a ver la de miedo y luego a bailar': 'cine:monstruo baile', 'que se peleen': 'pelea', 'pelead contra el robot': 'robot', 'id a cenar una hamburguesa y después al cine, pero que no bailen': 'cafe:burger cine', 'un helado de chocolate y un paseo': 'helado:choco paseo',
-      'discutid un rato': 'discutir', 'que hagan las paces': 'paces', 'sentaos en un banco': 'banco', 'id andando hacia la heladería': 'ir:helado', 'id a la fuente': 'ir:fuente', 'haz un mortal hacia atrás': 'acro:atras', 'parad': 'para', 'haced lo que queráis': 'libre', 'que ella le diga que se muda a Marte': '-', 'tomad un café': 'cafe:cafe'};
+      'discutid un rato': 'discutir', 'que hagan las paces': 'paces', 'sentaos en un banco': 'banco', 'id andando hacia la heladería': 'ir:helado', 'id a la fuente': 'ir:fuente', 'haz un mortal hacia atrás': 'acro:atras', 'parad': 'para', 'haced lo que queráis': 'libre', 'que ella le diga que se muda a Marte': '-', 'tomad un café': 'cafe:cafe', 'pedid un bocadillo y un batido': 'cafe:batido:bocadillo', 'que se coman una pizza': 'cafe:pizza', 'compradle una piruleta': 'helado:piruleta'};
     const r = await p.evaluate(L => L.map(t => (figura.entiende(t) || [['-', {}]]).map(([k, o]) => [k, ...Object.values(o).flat()].join(':')).join(' ')), Object.keys(C));
     Object.entries(C).forEach(([t, q], i) => exige(r[i] === q, `«${t}» → ${r[i]}, y era ${q}`));
     // lo que llega de Claude se limpia: solo texto y caras que existen

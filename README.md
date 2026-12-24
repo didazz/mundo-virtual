@@ -7,8 +7,9 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 - **Tienen vida propia.** Les dices qué hacer («id al cine y luego a bailar») y ellos ponen el camino, los gestos y la conversación. Si no les dices nada, deciden solos según lo que les apetece (hambre, cansancio, aburrimiento), sus gustos y lo que ya han hecho. Se proponen planes, no siempre están de acuerdo, a veces discuten y hacen las paces. Puedes intervenir en cualquier momento.
 - **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa por turnos, baila al compás y mira las peleas.
 - **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre, un café, una heladería, un cine al aire libre y una pista de baile. Te puedes sentar en cualquier banco.
-- **Café:** se entra, se elige mesa y se sientan. El camarero toma nota, prepara el pedido lo lleva en la bandeja con las dos manos, lo sirve plato a plato y luego recoge: café, zumo, refresco y hamburguesa con patatas. Cada mordisco deja su hueco, caen migas, mastican, y el zumo baja con el vaso inclinado.
-- **Heladería:** cuatro sabores; lo lamen de abajo arriba, la bola se va gastando y al final se comen el barquillo a mordiscos.
+- **Café:** se entra, se elige mesa y se sientan. El camarero toma nota, prepara el pedido, lo lleva en la bandeja con las dos manos, lo sirve plato a plato y luego recoge. Hay cinco bebidas y seis cosas de comer. Cada mordisco deja su hueco, caen migas, mastican, y la bebida baja con el vaso inclinado.
+- **Heladería:** cucuruchos de cuatro sabores, polos y piruletas; los lamen de abajo arriba, se van gastando y al final se muerde lo que se pueda morder.
+- **Saben comer cualquier cosa:** morder, picar, lamer y beber son habilidades sueltas que se adaptan a la forma de lo que tengan delante.
 - **Cine:** tres películas cortas dibujadas por código; las comentan mientras las ven y al salir.
 - **Baile:** el suelo se enciende y suena la música, al compás.
 - **Primeros planos:** la cámara se acerca a quien come o bebe.
@@ -55,6 +56,17 @@ npm run ver        # http://localhost:8080
 ## Añadir un lugar o un objeto
 
 Se crea con `pieza([...])` y se coloca con `enLocal(...)`, o con `registra(objeto)` si va suelto. No hay que escribir colisiones: el motor (`src/10a-fisica.js`) las saca de la malla. `accesible(x, z)` dice si se puede llegar a un punto. La prueba `gimnasio` lo comprueba con una sala inventada.
+
+## Añadir algo de comer o de beber
+
+Se añade una ficha a `CARTA` (`src/10b1-comida.js`) con su nombre, su forma y su color. No se escribe ningún gesto:
+
+```js
+manzana: {n: 'Manzana', un: 'una manzana', re: 'manzana', en: 'cafe', precio: '1,00',
+  morder: {caja: [[-.7, -.1, -.7], [.7, 1.2, .7]], f: (x, y, z) => hypot(x, y - .52, z) - .5, color: (x, y, z, mordido) => mordido ? '#fff3dc' : '#d8392f'}}
+```
+
+De la forma salen los bocados, si se coge con una mano o con las dos, por dónde, y cuánto se abre la boca. De la ficha salen el botón de la carta, la pizarra, lo que dicen al pedirlo y que lo entiendan por escrito. Hay cuatro maneras: `morder`, `picar`, `lamer` y `beber`. La prueba `comidas` se come todo lo de la carta y dos cosas inventadas. Lo que dicen al pedir hay que grabarlo (ver «Voces»).
 
 ## Añadir un plan
 

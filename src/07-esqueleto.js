@@ -20,7 +20,7 @@ const dU=vv(ER).sub(vv(SR)).normalize(),dF=vv(WR).sub(vv(ER)).normalize(),bis=dF
 function weights(x,y,z,mode){const w={},put=(n,v)=>{if(v>1e-4)w[n]=(w[n]||0)+v};let k=1;
  if(mode==='handL'){for(const[n,v]of Object.entries(weights(-x,y,z,'hand')))w[n+'L']=v;return w}
  if(mode==='boot'){const k=x<.3?'R':'L',L=LG[k],t=(x-L[2].x)*sin(L[3])+(z-L[2].z)*cos(L[3]),up=ss(1.2,1.65,y),q=ss(.58,.98,t);put('shin'+k,up);put('foot'+k,(1-up)*(1-q));put('toe'+k,(1-up)*q);return w}
- if(mode==='hand'){const p=V(x,y,z).sub(vv(WR)),a=p.dot(hf.u),b=p.dot(hf.v),th=b<1.1?ss(.4,.5,a):0;let k=0,q=9;FG.forEach(([x,y,c,l],i)=>{const d=abs(a-lerp(x,c,clamp((b-y)/l,0,1)));if(d<q){q=d;k=i}});
+ if(mode==='hand'){const p=V(x,y,z).sub(vv(WR)),a=p.dot(hf.u),b=p.dot(hf.v),th=b<1.1?ss(.26,.62,a):0;let k=0,q=9;FG.forEach(([x,y,c,l],i)=>{const d=abs(a-lerp(x,c,clamp((b-y)/l,0,1)));if(d<q){q=d;k=i}});
   const[,by,,ln]=FG[k],q1=ss(by-.14,by+.1,b)*(1-th),q2=ss(by+ln*.5-.1,by+ln*.5+.1,b);put('th',th);put('hand',1-th-q1);put(FN[k]+'1',q1*(1-q2));put(FN[k]+'2',q1*q2);return w}
  if(mode==='head'){return{head:1}}
  if(mode==='neck'){const h=ss(14,15,y),e=max(0,2*h-1),f=1-abs(2*h-1);put('head',e);put('neck',f);k-=e+f}

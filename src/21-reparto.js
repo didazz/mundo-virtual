@@ -57,7 +57,9 @@ const hello=()=>{if(busy()||F||sit)return;if(!dest)facing=camYaw();greet=1};
 const CH={on:0,who:0,w:3,t:0,d:0,n:0};
 const open_to=a=>a+clamp(wrap(cy_(fig)-a),-.55,.55);   // de cara al otro, algo abierto a la cámara
 const quiet=()=>CH.an?!sit&&!busy()&&!hold&&!keys.size&&faceSel==='auto':!dest&&wm<.05&&!hold&&!keys.size&&faceSel==='auto'&&(!busy()||act.name==='charla'||act.name==='encoge')&&!cita&&(!sit||sit.st==='sentado')&&!SV.habla&&SV.st!=='pide'&&SV.st!=='anota';
-const bolsa={};function tema(k){let L=bolsa[k];if(!L?.length)L=bolsa[k]=TEMAS[k].map((_,i)=>[rnd(),i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);return TEMAS[k][L.pop()]}   // no repite hasta agotarlos
+const bolsa={};function tema(k){let L=bolsa[k];if(!L?.length)L=bolsa[k]=TEMAS[k].map((_,i)=>[rnd(),i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(!/mesa|cafe/.test(k))return TEMAS[k][L.pop()];const i=L.findIndex(i=>cuadra(TEMAS[k][i]));return TEMAS[k][i<0?(bolsa[k]=null,TEMAS[k].findIndex(cuadra)):L.splice(i,1)[0]]}
+// si al hablar de la comida nombran algo, tiene que ser algo que hayan tomado
+const cuadra=T=>{const s=plano(T.join(' '));return Object.keys(CARTA).every(k=>CARTA[k].en==='helado'||TOMADO.has(k)||!new RegExp(CARTA[k].re).test(s))};   // no repite hasta agotarlos
 function chat(dt){let ok=(!still||CH.sig||CH.on)&&!F&&LEAD.position.distanceTo(MATE.position)<(CH.an?24:13)&&quiet();if(ok)swap(EL,()=>{ok=quiet()});
  const each=f=>{f(0,MATE.position);swap(EL,()=>f(1,LEAD.position))};
  if(!ok&&CH.on&&CH.fz&&!F&&VIDA.plan&&(CH.q+=dt)<7){each(i=>{AT.sp=suenaYa(fig)?1:0});return}   // la charla de un plan espera a que se coloquen

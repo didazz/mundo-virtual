@@ -20,6 +20,18 @@ Propuesta de partida; se irá ajustando.
 
 Todos los personajes pueden hacer lo mismo. Uno nuevo aporta solo su aspecto (cuerpo, ropa, pelo, cara); los movimientos, los gestos, la mirada y los choques son comunes.
 
+**Nada se hace para un caso concreto.** Una habilidad se escribe para una clase de cosas y se adapta a la que tenga delante a partir de sus datos (forma, tamaño, sitio). Añadir algo parecido tiene que ser rellenar una ficha, no escribir otro gesto. Al hacer algo nuevo, la prueba incluye un ejemplo inventado que el código no conoce.
+
+| Sistema | ¿Vale para cualquiera? |
+|---|---|
+| Andar, chocar, esquivar | sí: sale de la malla de cada objeto |
+| Movimientos, gestos, mirada, voz y labios | sí: para todos los personajes |
+| Comer y beber | sí: sale de la forma de cada cosa; faltan los cubiertos |
+| Sentarse | en cualquier silla o banco suelto; a la mesa, solo en las del café |
+| Servir y vender | sirve cualquier cosa de la carta, pero camarero y heladera están atados a su local |
+| Comer fuera de la mesa | solo lo que se lame |
+| Usar objetos (coger, llevar, abrir, dar) | no: pendiente |
+
 Los choques tampoco dependen del lugar: una habitación, un gimnasio o una casa nuevos funcionan sin escribir colisiones a mano.
 
 ## Ejemplo de guion

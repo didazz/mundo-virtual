@@ -55,7 +55,7 @@ Object.assign(TEMAS,{
  'mem.gana.E':[['L:Todavía me duele el golpe de antes.','E:Y a mí la risa. >risa']],
  'mem.gana.L':[['E:Lo de antes fue suerte.','L:Suerte y una patada estupenda. >risa']],
  'mem.robot':[['E:¿Volverá el robot?','L:Seguro que se está cambiando las pilas. >risa']],
- 'mem.cafe':[['L:Aún noto la hamburguesa.','E:Y yo te noto más lento. >risa']],
+ 'mem.cafe':[['L:¿Volvemos luego a la cafetería?','E:Pero si acabamos de salir. >risa'],['L:Aún noto la hamburguesa.','E:Y yo te noto más lento. >risa']],
  'mem.baile':[['E:Tengo la canción metida en la cabeza.','L:Yo la tengo metida en las rodillas. >risa']],
  'mem.discutir':[['L:¿Seguro que ya no estás enfadada?','E:Un poquito. Se me pasa con un helado. >sonrisa']]});
 // propuestas: cada plan, dicho por cualquiera de los dos
