@@ -1,0 +1,15 @@
+{
+  "name": "mundo-virtual",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mundo virtual 3D de estilo cómic con personajes que actúan",
+  "type": "module",
+  "scripts": {
+    "ver": "python3 -m http.server 8080",
+    "pruebas": "node pruebas/pruebas.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.40.0",
+    "three": "0.160.0"
+  }
+}

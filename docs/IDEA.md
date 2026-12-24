@@ -1,0 +1,37 @@
+# La idea
+
+Crear un mundo virtual con personajes que interactúan entre sí y ejecutan guiones y diálogos, para hacer historias, documentales y vídeos de YouTube. El avatar es la primera pieza, no el final.
+
+## Piezas
+
+Propuesta de partida; se irá ajustando.
+
+| Pieza | Qué hace | Estado |
+|---|---|---|
+| Guion | un texto con escenas, personajes, diálogos y acciones que el mundo interpreta | por hacer |
+| Personajes | aspecto, voz, gestos y movimientos de cada uno | ella y el robot, sin voz |
+| Escenarios | lugares donde pasan las cosas | un parque |
+| Dirección | cámara que elige planos, sigue a quien habla y obedece al guion | elige planos sola; falta lo demás |
+| Diálogos | voz, labios sincronizados y subtítulos | por hacer |
+| Vídeo | grabar la escena en horizontal o en vertical | por hacer |
+
+## Ejemplo de guion
+
+Solo orientativo; el formato está por decidir.
+
+```
+ESCENA parque, mañana
+
+ANA entra por la izquierda y se para junto a la fuente.
+ANA (sonríe): ¡Por fin has llegado!
+ROBOT se gira hacia ANA.
+ROBOT: Llevo aquí desde ayer.
+CÁMARA primer plano de ANA
+ANA (sorpresa): ¿Desde ayer?
+```
+
+## Pasos
+
+1. **Separar `index.html` en piezas** (personaje, movimientos, mundo, cámara, pelea) sin cambiar lo que hace.
+2. **Primera escena completa:** dos personajes, un diálogo de unos 30 segundos escrito en un guion y exportado a vídeo.
+3. **Crecer:** más personajes, más escenarios y más acciones.
