@@ -11,6 +11,11 @@ const hskel=new THREE.Skeleton(names.map(n=>HB[n]),skel.boneInverses.map(m=>m.cl
 const asHim=f=>()=>{const k=[B,fig,SKB,FX,BS];B=HB;fig=hfig;SKB=hskel;FX=HFX;BS=1.02;HE=1;try{f()}finally{[B,fig,SKB,FX,BS]=k;HE=0}};
 const EL_STEPS=[
  ['compañero: cabeza',asHim(()=>{const g=nets(head,[-1.3,14.2,-1.4],[1.4,17.2,1.6],.056),p=g.attributes.position,f=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const q=loc(p.getX(i),p.getY(i),p.getZ(i));f.set([(q[0]+1.1)/2.2,(q[1]+1.3)/2.6,q[2]],i*3)}g.setAttribute('face',new THREE.BufferAttribute(f,3));drawFace(hFT[0],FACE0);hmH=toon('#f0b98c','#c98258',{map:hFT[0].t});add(g,hmH,.04,'head');
+  const pi=toon('#f0b98c','#c98258');for(const s of[-1,1])add(nets(oido,s>0?[.72,15.25,-.4]:[-1.22,15.25,-.4],s>0?[1.26,16.2,.4]:[-.68,16.2,.4],.024),pi,.022,'head');
+  // pliegues de la oreja, a tinta: el borde y el hueco de dentro
+  {const c=cos(.42),n=sin(.42),ti=new THREE.MeshBasicMaterial({color:'#8f5236'}),en=(X,Y,Z,s)=>{const q=Z-.03;return V(s*(.87+X*c-q*n),Y-.09,X*n+q*c-.12)};
+   for(const s of[-1,1])for(const[P,r]of[[[[.1,.06],[.075,.17],[-.01,.195],[-.085,.13],[-.105,.02],[-.08,-.1]],.0085],[[[.035,.09],[-.03,.085],[-.055,.0],[-.035,-.09],[.03,-.125],[.07,-.09]],.0095],[[[.105,-.0],[.085,-.05],[.1,-.09]],.0075]]){
+    const L=P.map(([Z,Y])=>{let X=.14;for(let k=0;k<50;k++){const p=en(X,Y,Z,s),d=oidoL(p.x,p.y,p.z);if(d<.002)break;X-=d*.6}return en(X+.002,Y,Z,s).applyMatrix4(HM)});fig.add(rig(unos(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L),18,r,5)),ti,'head'))}}
   add(nets(mass,[-1.4,14.6,-1.6],[1.6,18.2,1.6],.058),toon('#5a3822','#2f1c14',{gloss:.35}),.035,'head')})],
  ['compañero: manos y camiseta',asHim(()=>{const m=toon('#f0b98c','#c98258');add(nets(skin,[-1.9,12.5,-1.3],[1.9,15.5,1.4],.075),m,.035,'neck');const h=nets(handR,[-6,10.2,1],[-3.5,12.6,3.6],.058);add(h,m,.035,'hand');
   const e=h.clone();e.deleteAttribute('skinIndex');e.deleteAttribute('skinWeight');for(const k of['position','normal'])for(let i=0,a=e.attributes[k];i<a.count;i++)a.setX(i,-a.getX(i));const I=e.index.array;for(let i=0;i<I.length;i+=3){const q=I[i];I[i]=I[i+1];I[i+1]=q}add(e,m,.035,'handL');

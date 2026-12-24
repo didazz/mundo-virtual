@@ -200,14 +200,14 @@ const PRUEBAS = {
   // en la heladería: eligen sabor, se lo dan en la mano y se lo comen; al bailar o pasear no se rompe
   async helado(p) {
     const r = await p.evaluate(() => {
-      const f = figura; let T = 50, lejos = 0, lam = 0, min = 9, nb = 0, prevN = 0, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
-      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; const h = f.held, u = h ? h.c || 0 : 0; if (h && !f.actual() && h.a > .99) { const L = f.LAM[Math.min(h.n, 8)], p = h.G.localToWorld(new V(0, L[0], -L[1])); if (h.n < f.NLAM) { if (u > 1.2 && u < 1.6) lejos = Math.max(lejos, p.distanceTo(f.boca())); const g = f.lenguaDe(f.fig); if (g.visible && u > 1.1 && u < 1.7) { lam++; min = Math.min(min, g.localToWorld(new V(0, 0, .42)).distanceTo(p)); } } else if (u > 1.32 && u < 1.4) { nb++; lejos = Math.max(lejos, p.distanceTo(f.boca())); } } if (fin && fin()) return true; } return !fin; };
+      const f = figura; let T = 50, lejos = 0, lam = 0, min = 9, nb = 0, fin_ = 0, ma = null, golpe = 0, alza = -9, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (!f.held && fin_ >= 0 && lam) { fin_++; const m = f.agarre(''), l = f.fig.worldToLocal(m.clone()); if (ma && fin_ < 90) golpe = Math.max(golpe, l.distanceTo(ma)); ma = l; if (fin_ > 90 && !f.actual()) alza = Math.max(alza, l.y); } else if (f.held) { fin_ = 0; ma = f.fig.worldToLocal(f.agarre('')); } const h = f.held, u = h ? h.c || 0 : 0; if (h && !f.actual() && h.a > .99) { const L = f.LAM[Math.min(h.n, 8)], p = h.G.localToWorld(new V(0, L[0], -L[1])); if (h.n < f.NLAM) { if (u > 1.2 && u < 1.6) lejos = Math.max(lejos, p.distanceTo(f.boca())); const g = f.lenguaDe(f.fig); if (g.visible && u > 1.1 && u < 1.7) { lam++; min = Math.min(min, g.localToWorld(new V(0, 0, .42)).distanceTo(p)); } } else if (u > 1.32 && u < 1.4) { nb++; lejos = Math.max(lejos, p.distanceTo(f.boca())); } } if (fin && fin()) return true; } return !fin; };
       const o = {}; f.pideHelado(); o.llegan = corre(40, () => f.HE_.st === 'elige'); document.querySelector('[data-c="s:choco"]').click(); o.dados = corre(40, () => f.HE_.st === ''); o.dos = !!f.held && f.held.s === 'choco' && !!f.conEl(() => f.held);
-      f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(90, () => !f.held && !f.conEl(() => f.held));
-      return {...o, lam, nb, lengua_cm: +(min * 10).toFixed(1), boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
+      f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(90, () => !f.held && !f.conEl(() => f.held)); corre(11);
+      return {...o, lam, nb, golpe_cm: +(golpe * 10).toFixed(1), alza: +alza.toFixed(1), lengua_cm: +(min * 10).toFixed(1), boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
     });
-    exige(r.llegan && r.dados && r.dos && r.acaban && r.lam > 60 && r.nb > 3 && r.lengua_cm < 2.5 && r.boca_cm < 6, JSON.stringify(r));
-    return `en ${r.seg} s, la lengua llega a ${r.lengua_cm} cm del helado`;
+    exige(r.llegan && r.dados && r.dos && r.acaban && r.lam > 60 && r.nb > 3 && r.lengua_cm < 2.5 && r.boca_cm < 6 && r.golpe_cm < 4.5 && r.alza < 11, JSON.stringify(r));
+    return `en ${r.seg} s, la lengua llega a ${r.lengua_cm} cm del helado y al acabar la mano baja sin saltos`;
   },
   // la cámara de cine no corta ni cambia de sentido de golpe: ni paseando, ni con acrobacias, ni peleando
   async camara(p) {
@@ -259,6 +259,20 @@ const PRUEBAS = {
     const n = await p.evaluate(() => { const f = figura; f.manual = 1; f.duo(false); let T = 50, n = 0; for (let i = 0; i < 60; i++) f.tick(T += 1 / 60); f.cara('guino'); for (let i = 0; i < 120; i++) { f.tick(T += 1 / 60); if (f.guino() < 0.5) n++; } return n; });
     exige(n >= 5 && n <= 16, `ojo cerrado ${n} fotogramas de 60 por segundo`);
     return `ojo cerrado ${(n / 60).toFixed(2)} s`;
+  },
+  // dos caras de distinto color en el mismo plano se pelean por dibujarse y parpadean: no puede haber ninguna, en ningún local
+  async parpadeo(p) {
+    const r = await p.evaluate(() => {
+      const f=figura,V=f.V3,T=[];f.world.updateMatrixWorld(true);const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+f.world.traverse(o=>{if(!o.isMesh||!vis(o)||o.isInstancedMesh)return;const m=o.material,g=o.geometry;if(!(m.uniforms?.b||m.isMeshBasicMaterial)||m.side===1||m.transparent||m.polygonOffset)return;const P=g.attributes.position,C=g.attributes.color,I=g.index,n=I?I.count:P.count;if(n>60000)return;let q=o,nom='';while(q&&!nom){nom=q.nom||'';q=q.parent}
+ for(let i=0;i<n;i+=3){const k=[0,1,2].map(j=>I?I.getX(i+j):i+j),v=k.map(j=>new V().fromBufferAttribute(P,j).applyMatrix4(o.matrixWorld)),N=new V().crossVectors(v[1].clone().sub(v[0]),v[2].clone().sub(v[0])),A=N.length()/2;if(A<.05)continue;N.normalize();if(N.y<-.9||m.depthWrite===false||o.position.y<0&&N.y>.9)continue;T.push({v,N,A,d:N.dot(v[0]),c:C?[C.getX(k[0]),C.getY(k[0]),C.getZ(k[0])].map(x=>Math.round(x*255)).join():(m.uniforms?.b?.value||m.color)?.getHexString?.()+(m.map?'tex':''),nom,o})}});
+const H=new Map();for(const t of T){const K=[t.N.x,t.N.y,t.N.z].map(x=>Math.round(x*20)).join();(H.get(K)||H.set(K,[]).get(K)).push(t)}
+const din=(p,t)=>{for(let i=0;i<3;i++){const a=t.v[i],b=t.v[(i+1)%3];if(new V().crossVectors(b.clone().sub(a),p.clone().sub(a)).dot(t.N)<1e-3)return false}return true};
+const R=new Map();for(const L of H.values()){L.sort((a,b)=>a.d-b.d);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&L[j].d-L[i].d<.012;j++){const a=L[i],b=L[j];if(a.c===b.c||a.N.dot(b.N)<.9999)continue;const w=(s,t)=>[[1,1,1],[4,1,1],[1,4,1],[1,1,4]].map(q=>{const S=q[0]+q[1]+q[2];return s.v[0].clone().multiplyScalar(q[0]/S).addScaledVector(s.v[1],q[1]/S).addScaledVector(s.v[2],q[2]/S)}).find(p=>din(p,t));const p=w(a,b)||w(b,a);if(!p)continue;const k=[a.nom,a.c,b.nom,b.c].join(' ')+' n'+a.N.toArray().map(x=>x.toFixed(1));const e=R.get(k)||{n:0,p};e.n++;R.set(k,e)}}
+      return {tri: T.length, casos: [...R].map(([k, e]) => k + ' en ' + e.p.toArray().map(x => x.toFixed(1)))};
+    });
+    exige(r.tri > 1000 && !r.casos.length, JSON.stringify(r).slice(0, 900));
+    return `${r.tri} caras revisadas, ninguna encimada`;
   },
   // la página tal cual, en tiempo real y con toques de móvil
   // cada plan se cumple entero, hablando y sin atravesar nada
@@ -352,7 +366,7 @@ const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe
 let fallos = 0;
 const corre = async n => {
   const movil = n === 'toques';
-  const ctx = await b.newContext(movil ? {viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true} : {viewport: {width: 300, height: 330}, reducedMotion: n === 'charla' ? 'no-preference' : 'reduce'});
+  const ctx = await b.newContext(movil ? {viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true} : {viewport: {width: 300, height: 330}, reducedMotion: ['charla', 'helado'].includes(n) ? 'no-preference' : 'reduce'});
   const p = await ctx.newPage(), errores = [];
   p.on('pageerror', e => errores.push(e.message));
   // three.js sale de node_modules: las pruebas no necesitan internet

@@ -4,7 +4,8 @@ let wm=0,phase=0,lt=0,dest=null,facing=null,spd=0,stuck=0,bestD=1e9,wanderT=0;le
 const obst=()=>dyn.length?dyn.concat(solids):solids;
 let mark=new THREE.Group();{const a=new THREE.Mesh(new THREE.RingGeometry(1.0,1.75,40),solid('#17131c')),b=new THREE.Mesh(new THREE.RingGeometry(1.15,1.6,40),solid('#d8392f')),c=new THREE.Mesh(new THREE.CircleGeometry(.35,20),solid('#d8392f'));b.position.z=.01;mark.add(a,b,c);mark.rotation.x=-PI/2;mark.position.y=.0;mark.visible=false;S.add(mark)}
 const camYaw=()=>Math.atan2(cam.position.x-fig.position.x,cam.position.z-fig.position.z);
-const free=(x,z,m=1.9)=>{[x,z]=fueraDe(x,z,m<1.9?m:max(2.3,min(m,2.5)));const L=obst();for(let k=0;k<3;k++)for(const o of L){const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)||.01,R=o.r+m;if(d<R){x=o.x+dx/d*R;z=o.z+dz/d*R}}const d=hypot(x,z);return d>BOUND?[x/d*BOUND,z/d*BOUND]:[x,z]};
+const free=(x,z,m=1.9)=>{const f=m<1.9?m:max(2.3,min(m,2.5));[x,z]=fueraDe(x,z,f);const L=obst();for(let k=0;k<6;k++){let c=0;for(const o of L){const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)||.01,R=o.r+m;if(d<R-.01){x=o.x+dx/d*R;z=o.z+dz/d*R;c=1}}if(!c||k===5)break;[x,z]=fueraDe(x,z,k>2?min(f,1.9):f)}   // árboles y piezas empujan por turnos hasta que nadie pisa a nadie
+ const d=hypot(x,z);return d>BOUND?[x/d*BOUND,z/d*BOUND]:[x,z]};
 const go=(x,z)=>{let[a,b]=free(x,z);{const k=route(null,0,a,b);if(k>=0){const X=gv(Math.floor(k/GW)),Z=gv(k%GW);if(hypot(X-a,Z-b)>1.6)a=X,b=Z}}if(!dest||hypot(dest[0]-a,dest[1]-b)>1){bestD=1e9;stuck=0}{const o=dest&&hypot(dest[0]-a,dest[1]-b)<=1?dest:{};dest=[a,b];dest.n=o.n||0;dest.p=o.p;dest.T=o.T}facing=null};
 const wrap=a=>Math.atan2(sin(a),cos(a));
 /* ---------- caminos: A* sobre una rejilla del parque ----------
@@ -51,7 +52,7 @@ function steer(t,dt){
  AMP+=((on?want:AMP)-AMP)*(1-Math.exp(-dt*5));
  RUN+=((on?rw:0)-RUN)*(1-Math.exp(-dt*4));const cyc_=lerp(lerp(.8,.86,AMP/MAXA),.62,RUN)/HUR;spd=2*AMP/lerp(.6,.4,RUN)/cyc_*m*fig.scale.x;if(m>0)phase+=dt/cyc_;else{phase=.3;AMP=.4}
  const w=clamp(err*3.2,-2.7,2.7)*m;fig.rotation.y=wrap(fig.rotation.y+w*dt);
- const[x,z]=free(P.x+sin(fig.rotation.y)*spd*dt,P.z+cos(fig.rotation.y)*spd*dt,1.9+1.5*last);{const q=sinPisar(x,z);[P.x,P.z]=q[0]===x&&q[1]===z?q:free(...q)}
+ const[x,z]=free(P.x+sin(fig.rotation.y)*spd*dt,P.z+cos(fig.rotation.y)*spd*dt,1.9+1.5*last);{const q=sinPisar(x,z);const n=q[0]===x&&q[1]===z?q:free(...q),d=planta(n[0],n[1],1.8);if(d>=1.75||d>=planta(P.x,P.z,1.8)-.001)[P.x,P.z]=n}   // si no cabe, no da el paso
  const k=1-Math.exp(-dt*5),lk=on?clamp(err*.5,-.6,.6):clamp(wrap(camYaw()-fig.rotation.y),-1.5,1.5)*.45*(abs(wrap(camYaw()-fig.rotation.y))<1.9);
  look+=(lk-look)*k;lean+=(clamp(-w*.035*spd/6,-.09,.09)-lean)*k;
  // marca de destino
@@ -62,5 +63,5 @@ function animate(t){const dt=max(0,min(.05,t-lt));lt=t;casa(dt);dyn=duo&&!F&&!si
 function move_(t,dt){if(F){if(F.st==='fuera')duelOut(dt);else{duelStep(dt,t);return}}if(sit){sitStep(t,dt);return}if(cita)citaStep(dt);const m=steer(t,dt);
  if(greet&&facing===null){if(t0===null||t-t0>3.4)t0=t-(t0===null||t-t0>4.5?0:invUp(last));greet=0}
  if(t0===null){if(still){last=m||act||held?0:1;pose(last,0,0,m,phase);runAct(dt);conHelado(t,dt);return}t0=t}
- let c=t-t0;if(c>CY){if(still||m>0||opt.walk||act||CH.on||held||cita){c=CY;t0=t-CY}else{t0+=CY;c-=CY}}   // andando solo saluda si se lo pides
+ let c=t-t0;if(c>CY){c=CY;t0=t-CY}   // saluda al empezar y cuando se lo pides
  const[u,w]=cyc(c);last=u;pose(u,w,still&&!m&&c>=CY?0:t,m,phase);runAct(dt);conHelado(t,dt)}

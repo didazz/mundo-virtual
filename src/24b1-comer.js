@@ -39,20 +39,21 @@ const GESTO={
   if(t>.6&&!a.ya){a.ya=1;c.p--;c.plato.p.quedan(c.p)}if(t>1.44&&!a.b){a.b=1;a.L=.5;AT.ch=.35;AT.lado=1;migas(M.clone().addScaledVector(d,.1),'#ffd257',2)}if(t>2.14&&!a.f){a.f=1;AT.ch=1.5}}}};
 
 /* ---------- el cucurucho: lametones de abajo arriba y, al llegar al barquillo, mordiscos ---------- */
-function conHelado(t,dt){if(!held){if(AT.co||AT.bo||AT.le||AT.ojo)calma();AT.ch=max(0,(AT.ch||0)-dt);return}const h=held,lame=h.n<NLAM,P=lame?4.9:4.6;h.t+=dt;h.w=min(1,(h.w||0)+dt*2.2);AT.ch=max(0,(AT.ch||0)-dt);
+function conHelado(t,dt){if(!held){if(AT.co||AT.bo||AT.le||AT.ojo)calma();AT.ch=max(0,(AT.ch||0)-dt);const s=AT.baja;if(s){s.w-=dt*1.5;if(s.w>0&&!sit&&!busy())mano('',s.T.clone().applyAxisAngle(V(0,1,0),fig.rotation.y).add(fig.position),V(.7,.4,-.25),PINZA,ss(0,1,s.w));else AT.baja=null}return}AT.baja=null;const h=held,lame=h.n<NLAM,P=lame?4.9:4.6;h.t+=dt;h.w=min(1,(h.w||0)+dt*2.2);AT.ch=max(0,(AT.ch||0)-dt);
  const libre=!busy()&&RUN<.3&&!(CH.on&&CH.who===+(fig!==LEAD));h.c=h.t<0?0:h.c||0;if(h.t>=0&&(libre&&(facing===null||dest)||h.c>.3))h.c+=dt;const u=h.c,co=!busy()||!FLIPS.has(act.name)?1:0,fz=haciaDelante(),y=fig.rotation.y;h.a=(h.a??1)+(co-(h.a??1))*(1-Math.exp(-dt*9));if(!co)h.c=0;
  calma();fig.updateMatrixWorld(true);const k=lame?pulso(u,.25,1.0,2.75,3.4):pulso(u,.25,1.05,1.75,2.4),[hc,rc]=LAM[min(h.n,LAM.length-1)],th=(lame?.42+.05*h.n:.6)*k,L=[1.05,1.9];
  // la cabeza baja hacia el helado y sube con cada lametón
  let e=0,sube=0;if(lame)for(const a of L){const v=(u-a)/.72;if(v>0&&v<1){e=max(e,pulso(v,0,.2,.82,1));sube+=ss(.12,.85,v)*ss(1,.9,v)}}
  inclina(co*(k*(lame?.17:.12)),0,co*k*.11);const M=boca();if(lame)inclina(co*(.09*e-.2*sube*e));
  const mu=lame?0:pulso(u,1.12,1.3,1.42,1.55),U=V(0,cos(th),-sin(th)).applyAxisAngle(V(0,1,0),y),b=V(0,-sin(th),-cos(th)).applyAxisAngle(V(0,1,0),y),q=M.clone().addScaledVector(U,-hc-(lame?.1+.1*(sube*e*2-1)*e:0)).addScaledVector(b,-rc-(lame?.27:lerp(.3,-.22,mu)));
- const s=fig.scale.x,r=deAqui(-1.2,(11.35+B.hips.position.y-9)*s,2.15),ag=[0,0,0,0,0,0,-.3,-.62,-.78][min(h.n,8)];h.g=(h.g||0)+(ag-(h.g||0))*(1-Math.exp(-dt*4));const T=(h.t<0&&h.de?h.de.clone().lerp(r,ss(-.7,0,h.t)):r.lerp(q,k)).addScaledVector(U,h.g);mano('',T,V(.9,0,-.25),h.n>6?PINZA:COGE,h.w*h.a);h.th=th;h.T=T;
+ const s=fig.scale.x,r=deAqui(-1.2,(11.35+B.hips.position.y-9)*s,2.15),ag=[0,0,0,0,0,0,-.3,-.82,-1.02][min(h.n,8)];h.g=(h.g||0)+(ag-(h.g||0))*(1-Math.exp(-dt*4));const T=(h.t<0&&h.de?h.de.clone().lerp(r,ss(-.7,0,h.t)):r.lerp(q,k)).addScaledVector(U,h.g);h.pz=(h.pz||0)+((h.n>6?1:0)-(h.pz||0))*(1-Math.exp(-dt*4));mano('',T,V(.9,0,-.25).lerp(V(.5,.8,-.25),h.pz),h.n>6?PINZA:COGE,h.w*h.a);h.th=th;h.T=T;
  AT.co=k>.2&&co?1:0;if(co&&k>.05&&u<2.6)AT.ojo=T.clone().addScaledVector(U,hc-h.g);
  if(lame){lengua(e*co,-.42+.6*sube);if(u>2.95&&u<3.65)lengua(.42*pulso(u,2.95,3.1,3.45,3.65)*co,.4,.55*sin((u-3.3)*7));AT.pa=.45*pulso(u,2.7,3,3.8,4.2)}
  else{AT.bo=pulso(u,.85,1.1,1.4,1.52)*co;AT.bm=1.25}
- if(u>(lame?2.25:1.48)&&!h.ya){h.ya=1;h.n++;if(h.n>=LAM.length){migas(M,'#e0a458',4);S.remove(h.G);held=null;calma();AT.ch=1.8;say('sonrisa',2.5);return}h.G.pon(h.n);if(!lame){AT.ch=2.3;AT.lado=h.n%2?1:-1;migas(M.clone().addScaledVector(fz,.12),'#e0a458',5)}}
+ if(u>(lame?2.25:1.48)&&!h.ya){h.ya=1;h.n++;if(h.n>=LAM.length){migas(M,'#e0a458',4);S.remove(h.G);held=null;calma();AT.baja={T:T.clone().sub(fig.position).applyAxisAngle(V(0,1,0),-fig.rotation.y),w:1};   // la mano baja poco a poco
+  AT.ch=1.8;say('sonrisa',2.5);return}h.G.pon(h.n);if(!lame){AT.ch=2.3;AT.lado=h.n%2?1:-1;migas(M.clone().addScaledVector(fz,.12),'#e0a458',5)}}
  if(u>P){h.c=0;h.ya=0;if(rnd()<.55)say(pick(['sonrisa','sonrisa','risa']),1.4)}
- if(!HE_.st&&facing===null&&u>0&&u<dt*1.5)primerPlano(fig,P*2)}
+ if(!HE_.st&&facing===null&&u>0&&u<dt*1.5&&primerPlano(fig,P*2+1.6))h.c=-1.6}   // espera a que llegue la cámara
 
 /* ---------- primeros planos: la cámara se acerca a quien come ---------- */
 const PRI={q:null,t:0,pausa:0,k:0,m:1,mesa:false,base:0,x:0,z:0,y:11};

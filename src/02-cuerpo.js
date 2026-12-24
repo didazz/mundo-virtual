@@ -8,9 +8,9 @@ const box=(x,y,z,c,h,r)=>{x=abs(x-c[0])-h[0]+r;y=abs(y-c[1])-h[1]+r;z=abs(z-c[2]
 
 // torso: secciones elípticas  [y, semiancho, semifondo, cx, cz]
 const TP=[[7.95,.55,.4,.08,-.05],[8.4,1.56,.78,.1,-.04],[9.0,1.56,.88,.1,-.06],[9.9,1.22,.82,.06,-.02],[10.7,.9,.64,.02,.0],[11.7,1.07,.76,0,.03],[12.6,1.22,.88,0,.04],[13.3,1.25,.74,0,-.03],[13.9,1.0,.57,0,-.1],[14.4,.6,.46,0,-.14]];
-const TPH=[[7.95,.55,.4,.08,-.05],[8.4,1.38,.74,.1,-.04],[9.0,1.38,.82,.1,-.05],[9.9,1.24,.8,.06,-.02],[10.7,1.17,.75,.02,.0],[11.7,1.28,.84,0,.03],[12.6,1.44,.96,0,.04],[13.3,1.46,.84,0,-.03],[13.9,1.12,.68,0,-.1],[14.4,.72,.56,0,-.14]];
+const TPH=[[7.95,.55,.4,.08,-.05],[8.4,1.38,.74,.1,-.04],[9.0,1.38,.82,.1,-.05],[9.9,1.26,.8,.06,-.02],[10.7,1.24,.78,.02,.0],[11.7,1.34,.81,0,.01],[12.6,1.48,.86,0,.0],[13.3,1.5,.8,0,-.05],[13.9,1.14,.66,0,-.1],[14.4,.72,.56,0,-.14]];
 // pecho: volumen suave a cada lado, fundido con las costillas; la tela salva el hueco de en medio
-const torso=(x,y,z)=>{const d=torso0(x,y,z);if(HE)return z<-.3||y<11.4||y>14?d:smin(d,ell(sqrt(x*x+.02),y,z,[.7,12.85,.5],[.66,.5,.56]),.35);return z<-.3||y<10.6||y>14.2?d:smin(d,ell(sqrt(x*x+.03),y-.1*max(0,13-y)*0,z,[.54,12.42,.62],[.6,.66,.68]),.42)};
+const torso=(x,y,z)=>{const d=torso0(x,y,z);if(HE)return z<-.3||y<11.4||y>14?d:smin(d,ell(sqrt(x*x+.02),y,z,[.64,12.98,.3],[.74,.52,.57]),.5);return z<-.3||y<10.6||y>14.2?d:smin(d,ell(sqrt(x*x+.03),y-.1*max(0,13-y)*0,z,[.54,12.42,.62],[.6,.66,.68]),.42)};
 const torso0=(x,y,z)=>{const yc=clamp(y,7.95,14.4);let i=0;const TP_=HE?TPH:TP;while(i<TP_.length-2&&yc>TP_[i+1][0])i++;
  const p=TP_[max(i-1,0)],a=TP_[i],b=TP_[i+1],q=TP_[min(i+2,TP_.length-1)],t=(yc-a[0])/(b[0]-a[0]),t2=t*t,t3=t2*t;
  const f=j=>.5*(2*a[j]+(b[j]-p[j])*t+(2*p[j]-5*a[j]+4*b[j]-q[j])*t2+(3*a[j]-p[j]-3*b[j]+q[j])*t3);
@@ -33,8 +33,12 @@ const headL=(x,y,z)=>{const s=abs(x);
  d=smin(d,cone(x,y,z,[0,.05,.86],[0,-.29,1.02],.055,.085),.13);
  d=smin(d,ell(s,y,z,[.075,-.32,.95],[.065,.055,.07]),.06);
  d=smin(d,ell(x,y,z,[0,-.6,.83],[.22,.1,.1]),.12);
- if(HE){d=smin(d,ell(s,y,z,[.5,-.56,.16],[.3,.34,.46]),.22);d=smin(d,ell(s,y,z,[.15,-1.0,.56],[.26,.2,.27]),.16);d=smin(d,ell(s,y,z,[.36,.2,.86],[.3,.07,.1]),.14);d=smin(d,cone(x,y,z,[0,.05,.88],[0,-.27,1.09],.07,.105),.12)}
- d=smin(d,ell(s,y,z,[.88,-.12,-.05],[.09,.24,.15]),.06);return d};
+ if(HE){d=smin(d,cone(s,y,z,[.5,-.36,-.06],[.44,-.62,.12],.2,.19),.3);d=smin(d,cone(s,y,z,[.44,-.62,.12],[.13,-.97,.58],.19,.2),.26);d=smin(d,cone(s,y,z,[.5,-.38,.22],[.26,-.66,.52],.2,.2),.34);d=smin(d,cone(s,y,z,[.08,.2,.855],[.46,.21,.69],.055,.04),.16);d=smin(d,cone(x,y,z,[0,.05,.88],[0,-.27,1.09],.07,.105),.12)}
+ if(!HE)d=smin(d,ell(s,y,z,[.88,-.12,-.05],[.09,.24,.15]),.06);return d};
+// oreja de él: se modela aparte y más fina. Borde enrollado, hueco, lóbulo y la aleta de delante; un poco abierta hacia atrás
+const oidoL=(x,y,z)=>{const s=abs(x)-.87,q=z+.12,c=cos(.42),n=sin(.42),X=s*c+q*n,Z=-s*n+q*c+.03,Y=y+.09,r=hypot(Z/.17,Y/(Y>0?.27:.31)),b=(r-1)*.19;
+ let d=smax(b,abs(X)-.035,.03);const aro=hypot(b+.03,X-.035)-.038;d=smin(d,Y<-.17?9:aro,.03);d=smin(d,ell(X,Y,Z,[.01,-.25,.03],[.045,.075,.07]),.05);d=smin(d,cone(X,Y,Z,[.0,-.1,.13],[.02,-.02,.14],.035,.03),.03);d=smin(d,cone(X,Y,Z,[.02,.1,-.04],[.02,-.14,-.05],.02,.026),.03);return smin(d,ell(X,Y,Z,[-.07,-.02,.08],[.08,.17,.08]),.05)};
+const oido=(x,y,z)=>{const p=loc(x,y,z);return oidoL(p[0],p[1],p[2])};
 const head=(x,y,z)=>{const p=loc(x,y,z);return headL(p[0],p[1],p[2])};
 const neck=(x,y,z)=>cone(x,y,z,[0,13.7,-.2],[.03,15.2,-.02],HE?.66:.47,HE?.58:.42);
 const skin=(x,y,z)=>{let d=smin(torso(x,y,z)+.03,neck(x,y,z),.45);return smax(d,12.6-y,.05)};
