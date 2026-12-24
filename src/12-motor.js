@@ -59,15 +59,24 @@ function palm(u,fo,fq,pw){const nat=hf.w.clone().applyQuaternion(fq),n=fo.clone(
  z.applyAxisAngle(fo,a);const nt=nat.addScaledVector(fo,-nat.dot(fo)).normalize(),tw=sg(nt,z);return[z,tw*.5*(1-ss(2.1,3,abs(tw)))]}
 // en los giros completos los brazos acompañan al cuerpo; en los golpes siguen apuntando al frente
 const turnOf=y=>{const q=Math.floor((y+.8)/(2*PI)),r=y-q*2*PI;return q*2*PI+max(0,r-.8)*2*PI/(2*PI-1.6)};
+// coloca un brazo entero: u hombro→codo, fo codo→muñeca y pw palma, vistos desde el pecho y como brazo derecho
+function brazo(f,u,fo,pw,C,h=0){const set=(n,q)=>B[n+f].quaternion.copy(f?mir(q):q);
+  MID.copy(dU).add(u).add(V(-.7,0,.15)).normalize();const a=Q().setFromUnitVectors(MID,u).multiply(Q().setFromUnitVectors(dU,MID)),ai=qi(a),rel=Q().setFromUnitVectors(dF,fo.clone().applyQuaternion(ai)),fq=a.clone().multiply(rel);
+  const[pm,tw_]=palm(u,fo,fq,pw);
+  const ha=frame(fo,pm).multiply(hb).multiply(Q().setFromAxisAngle(hf.u,-h));
+  set('arm',a);set('sh',Q().slerp(a,.5));clav(f,a);{const r2=rel.clone().multiply(Q().setFromAxisAngle(dF,tw_));set('fore',r2);fq.copy(a).multiply(r2)}set('e1',Q().slerp(rel,1/3));set('e2',Q().slerp(rel,2/3));set('hand',qi(fq).multiply(ha));
+  FN.forEach((n,i)=>{const cu=C[min(i,2)];set(n+'1',Q().setFromAxisAngle(hf.u,1.5*cu));set(n+'2',Q().setFromAxisAngle(hf.u,1.75*cu))});set('th',Q().slerp(THF,clamp(C[3],0,1)))}
+// lleva la mano a un punto del mundo T (el hueco de la palma), con la palma hacia pw; w mezcla con la postura que ya tuviera
+const AGA=hp(0,.85).addScaledVector(hf.w,.27),LA_=vv(SR).distanceTo(vv(ER)),LB_=vv(ER).distanceTo(vv(WR))+.87;
+const agarre=f=>{const p=AGA.clone();if(f)p.x*=-1;return p.applyMatrix4(skel.boneInverses[ix['hand'+f]]).applyMatrix4(B['hand'+f].matrixWorld)};
+function mano(f,T,pw,C,w=1){if(w<=.001)return;const s=fig.scale.x;fig.updateMatrixWorld(true);const g=agarre(f).lerp(T,w),ci=qi(B.chest.getWorldQuaternion(Q())),y=fig.rotation.y,L1=LA_*s,L2=LB_*s,sg=f?1:-1,A=g.clone(),
+  loc_=v=>{v.applyQuaternion(ci);if(f)v.x*=-1;return v},po=V(sg*.6,-1,-.35).applyAxisAngle(V(0,1,0),y),pal=hf.w.clone();if(f)pal.x*=-1;pal.transformDirection(wm_('hand'+f)).lerp(pw.clone().applyAxisAngle(V(0,1,0),y).normalize(),w);
+ for(let i=0;i<4;i++){const S_=V(0,0,0).setFromMatrixPosition(B['arm'+f].matrixWorld),d=A.clone().sub(S_),l=clamp(d.length(),1,(L1+L2)*.995);d.normalize();const p=po.clone().addScaledVector(d,-po.dot(d)).normalize(),c=clamp((L1*L1+l*l-L2*L2)/(2*L1*l),-1,1),E=d.clone().multiplyScalar(L1*c).addScaledVector(p,L1*sqrt(1-c*c));
+  brazo(f,loc_(E.clone().normalize()),loc_(d.multiplyScalar(l).sub(E).normalize()),loc_(pal.clone()),C);B['cl'+f].updateMatrixWorld(true);const e=g.clone().sub(agarre(f));if(e.lengthSq()<4e-4)break;A.add(e)}}
 function solve(P,W){const g=(k,i=0)=>P[OFF[k]+i],v3=(k,i=0)=>{const v=V(-g(k,i),g(k,i+1),g(k,i+2));v.z+=max(0,.5-v.length())*.9;return v},hq=euq(g('r'),g('r',1),g('r',2),'YXZ'),sp=euq(g('s')*.5,g('s',1)*.5,g('s',2)*.5);
  B.hips.position.copy(B.hips.userData.rest).add(V(g('h'),g('h',1),g('h',2)));B.hips.quaternion.copy(hq);B.spine.quaternion.copy(sp);B.chest.quaternion.copy(sp);B.neck.quaternion.copy(euq(g('n')*.4,g('n',1)*.4,g('n',2)*.4));B.head.quaternion.copy(euq(g('n')*.6,g('n',1)*.6,g('n',2)*.6));
  const cq=hq.clone().multiply(sp).multiply(sp);if(W)cq.premultiply(ax(0,1,0,-turnOf(g('r',1))));
- for(const f of['','L']){const c=f||'R',inv=qi(f?mir(cq):cq),loc_=v=>W?v.applyQuaternion(inv):v,u=loc_(v3(c+'a')).normalize(),fo=loc_(v3(c+'a',3)).normalize(),pw=loc_(v3(c+'p')),set=(n,q)=>B[n+f].quaternion.copy(f?mir(q):q);
-  MID.copy(dU).add(u).add(V(-.7,0,.15)).normalize();const a=Q().setFromUnitVectors(MID,u).multiply(Q().setFromUnitVectors(dU,MID)),ai=qi(a),rel=Q().setFromUnitVectors(dF,fo.clone().applyQuaternion(ai)),fq=a.clone().multiply(rel);
-  const[pm,tw_]=palm(u,fo,fq,pw);
-  const ha=frame(fo,pm).multiply(hb).multiply(Q().setFromAxisAngle(hf.u,-g(c+'h')));
-  set('arm',a);set('sh',Q().slerp(a,.5));clav(f,a);{const r2=rel.clone().multiply(Q().setFromAxisAngle(dF,tw_));set('fore',r2);fq.copy(a).multiply(r2)}set('e1',Q().slerp(rel,1/3));set('e2',Q().slerp(rel,2/3));set('hand',qi(fq).multiply(ha));
-  FN.forEach((n,i)=>{const cu=g(c+'c',min(i,2));set(n+'1',Q().setFromAxisAngle(hf.u,1.5*cu));set(n+'2',Q().setFromAxisAngle(hf.u,1.75*cu))});set('th',Q().slerp(THF,clamp(g(c+'c',3),0,1)))}
+ for(const f of['','L']){const c=f||'R',inv=qi(f?mir(cq):cq),loc_=v=>W?v.applyQuaternion(inv):v,u=loc_(v3(c+'a')).normalize(),fo=loc_(v3(c+'a',3)).normalize(),pw=loc_(v3(c+'p'));brazo(f,u,fo,pw,[0,1,2,3].map(i=>g(c+'c',i)),g(c+'h'))}
  solveLegs(P,hq);
  // contacto con el suelo: nada lo atraviesa, y con g el punto más bajo descansa en él
  const gr=clamp(g('g'),0,1);for(let it=0;it<4;it++){fig.updateMatrixWorld(true);let low=1e9;for(const[n,p,r]of CONT){const m=/^(foot|toe)(.)/.exec(n);if(m&&g(m[2]+'k')>.995)continue;const b=n==='hipsB'?'hips':n;_a.copy(p).applyMatrix4(skel.boneInverses[ix[b]]).applyMatrix4(B[b].matrixWorld);low=min(low,_a.y-r)}

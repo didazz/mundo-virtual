@@ -93,6 +93,39 @@ const PRUEBAS = {
     exige(r.habla > .2 && r.ella && r.el && !r.juntos && r.mira > .7 && r.pasos_cm < 150, JSON.stringify(r));
     return `hablan el ${(100 * r.habla).toFixed(0)} % del tiempo, por turnos; se miran el ${(100 * r.mira).toFixed(0)} %`;
   },
+  // en el café: entran, se sientan, piden, les sirven, se lo acaban todo llevándoselo a la boca y se van
+  async cafe(p) {
+    const txt = [];
+    for (const cambia of [false, true]) {
+      const r = await p.evaluate(c => {
+        const f = figura; let T = 50, k = 0, vaso = 0, burger = 0, salto = 0, donde = '', nan = 0; const prev = {}; f.manual = 1; f.setCine(true); f.duo(true); if (c) f.lleva(); const V = f.V3;
+        const mide = q => { const s = f.sit; if (!s) return; const h = f.huesos, m = f.boca(), a = s.acc;
+          for (const b of ['hips', 'hand', 'handL', 'head']) { const v = new V().setFromMatrixPosition(h[b].matrixWorld), o = prev[q + b]; if (!isFinite(v.x)) nan++; if (o && v.distanceTo(o) > salto) { salto = v.distanceTo(o); donde = [q, b, s.st, s.t.toFixed(2), a?.k, a?.t.toFixed(2)].join(' '); } prev[q + b] = v; }
+          if (a?.k === 'beber' && a.t > 1.6 && a.t < 2.2) { const g = s.c.vaso, l = g.localToWorld(new V(0, g.h, -g.r)); vaso = Math.max(vaso, l.distanceTo(m)); }
+          if (a?.k === 'morder' && a.t > 1.55 && a.t < 1.58) { const b = s.c.plato.b; burger = Math.max(burger, b.localToWorld(new V(0, .5, -.72 + .34 * a.n0)).distanceTo(m)); } };
+        const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (fin && fin()) return true; } return !fin; };
+        const o = {}; f.pideCafe(); o.sentados = corre(45, () => f.SV.d.length === 2 && f.SV.d.every(s => s.st === 'sentado')); o.piden = corre(20, () => f.SV.st === 'pide'); corre(.5); for (const k of ['zumo', 'burger', 'listo']) document.querySelector(`[data-c="p:${k}"]`).click();
+        o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(200, () => d.every(c => (!c.plato || c.b === 5 && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
+        o.dentro = f.dentro(); f.levanta(); o.dePie = corre(15, () => !f.sit && !f.conEl(() => f.sit)); f.ir(10, 10); corre(12); o.fuera = !f.dentro(); o.recogido = corre(20, () => !f.SV.st);
+        return {...o, vaso_cm: +(vaso * 10).toFixed(1), burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, nan, seg: Math.round(k / 60)};
+      }, cambia);
+      exige(['sentados', 'piden', 'servido', 'acaban', 'dentro', 'dePie', 'fuera', 'recogido'].every(q => r[q]) && !r.nan && r.vaso_cm < 3 && r.burger_cm < 4 && r.salto_cm < 14, JSON.stringify(r));
+      txt.push(`${r.seg} s, vaso a ${r.vaso_cm} cm de la boca`);
+    }
+    return txt.join(' / ');
+  },
+  // en la heladería: eligen sabor, se lo dan en la mano y se lo comen; al bailar o pasear no se rompe
+  async helado(p) {
+    const r = await p.evaluate(() => {
+      const f = figura; let T = 50, lejos = 0, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; const h = f.held, u = h && h.t > 0 ? h.t % 3.1 : 0; if (u > 1.2 && u < 1.8 && !f.actual() && h.n < 6) { const c = [1.62, 1.45, 1.2, .98, .72, .5][h.n]; lejos = Math.max(lejos, h.G.localToWorld(new V(0, c, 0)).distanceTo(f.boca()) - .5); } if (fin && fin()) return true; } return !fin; };
+      const o = {}; f.pideHelado(); o.llegan = corre(40, () => f.HE_.st === 'elige'); document.querySelector('[data-c="s:choco"]').click(); o.dados = corre(40, () => f.HE_.st === ''); o.dos = !!f.held && f.held.s === 'choco' && !!f.conEl(() => f.held);
+      f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(60, () => !f.held && !f.conEl(() => f.held));
+      return {...o, boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
+    });
+    exige(r.llegan && r.dados && r.dos && r.acaban && r.boca_cm < 5, JSON.stringify(r));
+    return `en ${r.seg} s, a ${r.boca_cm} cm de la boca`;
+  },
   // la cámara de cine no corta ni cambia de sentido de golpe: ni paseando, ni con acrobacias, ni peleando
   async camara(p) {
     const r = await p.evaluate(() => {

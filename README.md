@@ -5,7 +5,9 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 ## Qué funciona ya
 
 - **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa por turnos, baila al compás y mira las peleas.
-- **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre y una cafetería con terraza.
+- **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre, un café y una heladería.
+- **Café:** se entra, se elige mesa y se sientan. El camarero toma nota, prepara el pedido y lo trae en la bandeja: café, zumo, refresco y hamburguesa con patatas. Se bebe, se muerde y se acaba de verdad.
+- **Heladería:** cuatro sabores; se lo comen a lametones, quietos o paseando.
 - **Andar y correr** hacia donde tocas, buscando el camino entre los obstáculos.
 - **Movimientos:** saltar, volteretas, mortales, rueda, pino, golpes, patadas, bailar, pirueta y lanzar un beso.
 - **Expresiones y mirada:** sonríe, ríe, guiña, se sorprende, se enfada… y mira a la cámara.
@@ -13,7 +15,7 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 - **Cámara de cine** que elige planos y recorridos según lo que pasa y rodea lo que estorba. No corta ni cambia de sentido de golpe: enlaza un plano con el siguiente.
 - **Choques:** los brazos no atraviesan el cuerpo, ni los personajes el parque.
 
-Todavía no hay guiones, diálogos, voz ni grabación de vídeo.
+Los empleados y los clientes hablan con bocadillos. Todavía no hay guiones, diálogos escritos por ti, voz ni grabación de vídeo.
 
 ## Verlo
 
@@ -28,6 +30,7 @@ npm run ver        # http://localhost:8080
 | Tocar el suelo | va hasta allí; si está lejos, corre |
 | Mantener el dedo | te sigue |
 | Tocar al otro personaje, o «Llevar a…» | pasas a llevarlo tú |
+| Tocar el café, una mesa o la heladería | van allí a tomar algo; la carta sale abajo |
 | Tocar el cielo | cambia de plano |
 | Más | movimientos, lucha, compañero, colores y otras opciones |
 | Dos dedos | mueves tú la cámara |

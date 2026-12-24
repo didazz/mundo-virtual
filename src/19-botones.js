@@ -10,6 +10,6 @@ const cmd=k=>{if(!F||F.st==='fuera')return;if(k==='fin'){endDuel();return}F.man_
 const light2=()=>acts.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',!!F&&b.dataset.f===F.q));
 // al tocar, no al soltar: así responde antes
 acts.addEventListener('pointerdown',e=>{const f=e.target.dataset?.f;if(f&&f!=='fin'){cmd(f);e.target.classList.add('hit');setTimeout(()=>e.target.classList.remove('hit'),140)}});
-acts.onclick=e=>{const a=e.target.dataset.a,f=e.target.dataset.f;if(f){if(f==='fin'||e.detail===0)cmd(f);return}if(a){hint?.remove();if(F)return;if(a==='wave')hello();else if(a==='duelo')duel();else if(a==='cafe'){if(busy())stopAct();go(...cafeAt(-1,4))}else act?.name===a&&act.C.loop?stopAct():play(a)}};
+acts.onclick=e=>{const a=e.target.dataset.a,f=e.target.dataset.f;if(f){if(f==='fin'||e.detail===0)cmd(f);return}if(a){hint?.remove();if(F)return;if(a==='cafe'){pideCafe();return}if(a==='helado'){pideHelado();return}if(fuera_(a))return;if(a==='wave')hello();else if(a==='duelo')duel();else act?.name===a&&act.C.loop?stopAct():play(a)}};
 
 

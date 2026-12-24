@@ -21,13 +21,18 @@ h1{position:fixed;left:18px;top:14px;margin:0;z-index:2;font:400 clamp(28px,5vw,
 nav #faces{overflow-x:auto;max-width:100%;scrollbar-width:none}
 #faces button,#opts button{flex:none}
 #opts{flex-wrap:wrap;justify-content:center}
-nav #acts{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
-#acts::-webkit-scrollbar{display:none}
-#acts button{flex:none;border:3px solid var(--ink);background:#ffd84a}
-#acts button:hover{background:#ffe98f}
-#acts button.on{background:var(--red);color:#fff}
-nav div[hidden],nav #acts[hidden],#hud[hidden]{display:none}
+nav #acts,nav #carta{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
+#acts::-webkit-scrollbar,#carta::-webkit-scrollbar{display:none}
+#acts button,#carta button{flex:none;border:3px solid var(--ink);background:#ffd84a}
+#acts button:hover,#carta button:hover{background:#ffe98f}
+#acts button.on,#carta button.on{background:var(--red);color:#fff}
+nav div[hidden],nav #acts[hidden],nav #carta[hidden],#hud[hidden]{display:none}
 nav #acts.fight{flex-wrap:wrap;justify-content:center}
+nav #carta{flex-wrap:wrap;justify-content:center;flex-basis:100%}
+#carta .ok{background:#4cb944}
+#carta .no{background:var(--paper)}
+.dice{position:fixed;left:0;top:0;z-index:3;max-width:min(230px,60vw);background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;pointer-events:none;text-align:center}
+.dice::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;margin-left:-8px;background:var(--paper);border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
 #acts.fight button:first-child{background:#6fd0e6}
 #acts.fight button:last-child{background:var(--paper)}
 #acts.fight button{touch-action:manipulation;user-select:none;-webkit-user-select:none;min-height:50px}
@@ -60,8 +65,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <button id="who">Llevar a él</button>
 <canvas id="c" aria-label="Personaje de cómic en 3D en una plaza; toca el suelo para que camine"></canvas>
 <nav>
-<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. En Más están los movimientos y la lucha.</p>
+<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. Toca el café o la heladería para tomar algo. En Más están los movimientos y la lucha.</p>
 <div id="acts" hidden role="group" aria-label="Movimientos"></div>
+<div id="carta" hidden role="group" aria-label="Pedir y comer"></div>
 <div id="views"><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
 <div id="faces" hidden role="group" aria-label="Expresión"></div>
 <div id="opts" hidden><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>

@@ -1,21 +1,21 @@
 /* ---------- dos personajes, un motor ----------
  Todo lo que es propio de cada uno (huesos, postura, destino, gesto, mirada…) se cambia de golpe con swap(); el resto del código no distingue a quién mueve. */
-const save=()=>({B,fig,FX,act,act0spd,nextA,dest,facing,spd,wm,phase,RUN,AMP,look,lean,t0,greet,last,stuck,bestD,wanderT,way,hold,keys,mark,dyn,peer,SWAY,HUR,ARM,FAT,F,AT,FC_,FT,faceSel,mood,moodT,exNow,hm,jm,nom,sil,bl,blink,walk:opt.walk});
-const loadC=o=>{({B,fig,FX,act,act0spd,nextA,dest,facing,spd,wm,phase,RUN,AMP,look,lean,t0,greet,last,stuck,bestD,wanderT,way,hold,keys,mark,dyn,peer,SWAY,HUR,ARM,FAT,F,AT,FC_,FT,faceSel,mood,moodT,exNow,hm,jm,nom,sil,bl,blink}=o);opt.walk=o.walk};
+const save=()=>({B,fig,FX,act,act0spd,nextA,dest,facing,spd,wm,phase,RUN,AMP,look,lean,t0,greet,last,stuck,bestD,wanderT,way,hold,keys,mark,dyn,peer,SWAY,HUR,ARM,FAT,F,AT,FC_,FT,faceSel,mood,moodT,exNow,hm,jm,nom,sil,bl,blink,sit,held,cita,walk:opt.walk});
+const loadC=o=>{({B,fig,FX,act,act0spd,nextA,dest,facing,spd,wm,phase,RUN,AMP,look,lean,t0,greet,last,stuck,bestD,wanderT,way,hold,keys,mark,dyn,peer,SWAY,HUR,ARM,FAT,F,AT,FC_,FT,faceSel,mood,moodT,exNow,hm,jm,nom,sil,bl,blink,sit,held,cita}=o);opt.walk=o.walk};
 const swap=(C,f)=>{const o=save();loadC(C.s);try{return f()}finally{C.s=save();loadC(o)}};
 let duo=true;const EL={side:1,ref:0,talk:6,hi:0,cheer:0,watch:0,spot:null,s:null};peer={B:HB,fig:hfig};
 queueMicrotask(()=>{jm.ti=0;EL.s={...save(),B:HB,fig:hfig,FX:HFX,act:null,nextA:null,dest:null,facing:null,wanderT:1e9,hold:null,keys:new Set(),mark:new THREE.Group(),dyn:[],peer:{B,fig},SWAY:.4,HUR:1,ARM:{},FAT:.08,F:null,AT:{...AT,m:'otro',t:2},FC_:{cur:{...FACE0},shown:null,T:null,last:0},FT:hFT,faceSel:'auto',mood:'normal',moodT:0,hm:hmH,jm:hjm,nom:'Él',sil:'él',blink:3.3,t0:-99,last:0,walk:true}});
 let LEAD=fig,MATE=hfig;
 // cambia de personaje: se intercambian los papeles (destino, dedo, teclado…); el cuerpo, la cara y el gesto siguen siendo de cada uno
 const ROLE=['dest','facing','nextA','hold','keys','mark','dyn','way','F','HUR','greet','stuck','bestD','wanderT','walk'];
-function lleva(){if(F||!duo)return;const me=save(),he=EL.s;me.dest=he.dest=me.facing=he.facing=me.hold=me.nextA=he.nextA=null;for(const k of ROLE)[me[k],he[k]]=[he[k],me[k]];me.faceSel=he.faceSel='auto';mark.visible=false;
+function lleva(){if(F||!duo)return;cartaDe='';const me=save(),he=EL.s;me.dest=he.dest=me.facing=he.facing=me.hold=me.nextA=he.nextA=null;for(const k of ROLE)[me[k],he[k]]=[he[k],me[k]];me.faceSel=he.faceSel='auto';mark.visible=false;
  loadC(he);EL.s=me;[LEAD,MATE]=[MATE,LEAD];EL.walk=0;EL.spot=null;wanderT=0;t0=null;last=0;HUR=1;say('sonrisa',2);AT.m='cam';AT.t=2.5;CI.sh=null;ATK.jab.D=null;light();who_()}
 function who_(){const b=document.getElementById('who');b.textContent=EL.s?'Llevar a '+EL.s.sil:'Llevar a él';b.hidden=!duo;document.getElementById('nom').textContent=nom;tb.querySelectorAll('button').forEach((q,k)=>q.setAttribute('aria-pressed',k===jm.ti));fb.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q.dataset.e===faceSel))}
-function setDuo(v){duo=MATE.visible=v;who_();if(v&&MATE.position.distanceTo(fig.position)>40){const a=camYaw()+1.9,[x,z]=free(fig.position.x+sin(a)*9,fig.position.z+cos(a)*9);MATE.position.set(x,0,z)}}
+function setDuo(v){duo=MATE.visible=v;if(!v&&EL.s)solo();who_();if(v&&MATE.position.distanceTo(fig.position)>40){const a=camYaw()+1.9,[x,z]=free(fig.position.x+sin(a)*9,fig.position.z+cos(a)*9);MATE.position.set(x,0,z)}}
 // qué hace él según lo que esté haciendo ella
 function elStep(dt,t){const P=LEAD.position,yaw=LEAD.rotation.y,her={spd,AMP,RUN,go:!!dest||hold||keys.size>0||opt.walk&&wm>.3,act:busy()?act.name:'',ct:act?act.t:0,greet:last>.5},f=F&&F.st!=='fuera'?F:null,rp=rfig.position,cy=camYaw();
  swap(EL,()=>{const Q_=fig.position,dx=P.x-Q_.x,dz=P.z-Q_.z,d=hypot(dx,dz),face=Math.atan2(dx,dz);wanderT=1e9;HUR+=((f?1:1+.6*ss(8.5,15,d))-HUR)*min(1,dt*2);   // si se queda atrás, aprieta el paso
-  dyn=[{x:P.x,z:P.z,r:EL.fr=min(f?6:3.7,(EL.fr||3.7)+dt*4)}];if(f)dyn.push({x:rp.x,z:rp.z,r:EL.fr});
+  dyn=[{x:P.x,z:P.z,r:EL.fr=min(f?6:3.7,(EL.fr||3.7)+dt*4)}];if(f)dyn.push({x:rp.x,z:rp.z,r:EL.fr});if(sit||cita){if(cita&&dentro)dyn=[];move_(t+.7,dt);unclip(ARM,dt);return}
   if(EL.hi){EL.hi=0;if(!busy()&&!dest){facing=cy_(fig);greet=1}say('sonrisa',2.5);AT.m='cam';AT.t=3}
   if(f){// mira la pelea desde un lado, al fondo del plano; si acaba delante de la cámara, cambia de sitio
    const cy=CI.on&&CI.cat==='pelea'&&CI.sh?CI.base:camYaw();EL.re=(EL.re||0)+dt;if(EL.spot&&!EL.go&&EL.re>2.5&&abs(wrap(cy-Math.atan2(EL.spot[0]-P.x,EL.spot[1]-P.z)))<1.1){EL.spot=null;EL.re=0}
@@ -48,15 +48,15 @@ const cy_=f=>Math.atan2(cam.position.x-f.position.x,cam.position.z-f.position.z)
 // se coloca junto a ella, de medio lado: mirándola pero abierto a la cámara
 function near_(P,cy,D,d){const Q_=fig.position;EL.nt=max(0,(EL.nt||0)-1/60);if(!dest&&(!EL.nt||d<4.9)&&(d>D+(D>9?2:4.5)||d<D-(D>9?.7:2.2))&&!busy()){const c0=Math.atan2(Q_.x-P.x,Q_.z-P.z);let b=1e9,g=null;for(let i=0;i<12;i++){const a=i/12*2*PI,x=P.x+sin(a)*D,z=P.z+cos(a)*D,[p,q]=free(x,z),c=hypot(p-x,q-z)*3+max(0,D-1-hypot(p-P.x,q-P.z))*5+abs(wrap(a-c0))*1.6+2.2*abs(cos(a-cy));if(c<b){b=c;g=[p,q]}}EL.nt=2.5;go(...g)}
  if(!dest&&!busy()&&facing===null){const a=Math.atan2(P.x-Q_.x,P.z-Q_.z);if(abs(wrap(a-fig.rotation.y))>1.25)facing=open_to(a)}}   // se gira cuando la pierde de vista, no cada vez que se mueve la cámara
-function heads(dt,t){headStep(dt,t);if(duo){flexes();swap(EL,()=>{headStep(dt,t+.7);flexes()})}}
-const hello=()=>{if(busy()||F)return;if(!dest)facing=camYaw();greet=1};
+function heads(dt,t){headStep(dt,t);if(duo){flexes();swap(EL,()=>{headStep(dt,t+.7);flexes()})}for(const k in NPC)if(NPC[k].G.visible)swap(NPC[k],()=>{headStep(dt,t+2);flexes();if(k==='heladera')peloFijo(NPC[k])})}
+const hello=()=>{if(busy()||F||sit)return;if(!dest)facing=camYaw();greet=1};
 
 
 /* ---------- conversación ----------
  Por turnos: quien habla mueve la boca, gesticula y a ratos aparta la mirada; quien escucha le mira, asiente y reacciona. Vale para cualquier pareja. */
 const CH={on:0,who:0,w:3,t:0,d:0,n:0};
 const open_to=a=>a+clamp(wrap(cy_(fig)-a),-.55,.55);   // de cara al otro, algo abierto a la cámara
-const quiet=()=>!dest&&wm<.05&&!hold&&!keys.size&&faceSel==='auto'&&(!busy()||act.name==='charla'||act.name==='encoge');
+const quiet=()=>!dest&&wm<.05&&!hold&&!keys.size&&faceSel==='auto'&&(!busy()||act.name==='charla'||act.name==='encoge')&&!cita&&(!sit||sit.st==='sentado'&&!sit.acc)&&!SV.habla;
 function chat(dt){let ok=!still&&!F&&LEAD.position.distanceTo(MATE.position)<13&&quiet();if(ok)swap(EL,()=>{ok=quiet()});
  const each=f=>{f(0,MATE.position);swap(EL,()=>f(1,LEAD.position))};
  if(!ok){if(CH.on)each(()=>{AT.sp=0});CH.on=0;CH.w=max(CH.w,2.5);return}
@@ -64,6 +64,6 @@ function chat(dt){let ok=!still&&!F&&LEAD.position.distanceTo(MATE.position)<13&
  if((CH.t+=dt)>=CH.d){if(CH.n--<=0){each(()=>{AT.sp=0});CH.on=0;CH.w=7+rnd()*8;return}
   CH.who^=1;CH.t=-.4;CH.d=2+rnd()*2.6;CH.g=0;CH.nd=.7+rnd();CH.lk=.9+rnd()*1.2;CH.re=pick(['sonrisa','sonrisa','risa','sorpresa','pensar'])}
  each((i,O)=>{const P=fig.position,a=Math.atan2(O.x-P.x,O.z-P.z),talks=CH.who===i&&CH.t>0;AT.m='otro';AT.t=.6;AT.sp=talks&&CH.t<CH.d-.3?1:0;
-  if(CI.on&&facing===null&&!busy()&&abs(wrap(a-fig.rotation.y))>.8)facing=open_to(a);
-  if(CH.who===i){if(talks&&!CH.g){CH.g=1;if(!busy()&&facing===null)play(rnd()<.75?'charla':'encoge')}if(CH.t>CH.lk&&CH.t<CH.lk+.7){AT.m='lado';AT.y=(i?-1:1)*.5;AT.p=.1}}
+  if(CI.on&&!sit&&facing===null&&!busy()&&abs(wrap(a-fig.rotation.y))>.8)facing=open_to(a);
+  if(CH.who===i){if(talks&&!CH.g){CH.g=1;if(!busy()&&!sit&&!held&&facing===null)play(rnd()<.75?'charla':'encoge')}if(CH.t>CH.lk&&CH.t<CH.lk+.7){AT.m='lado';AT.y=(i?-1:1)*.5;AT.p=.1}}
   else{if(CH.t>CH.nd&&CH.t<CH.nd+dt*1.5)AT.nod=0;if(CH.t>CH.d-1&&moodT<=0)say(CH.re,1.8)}})}

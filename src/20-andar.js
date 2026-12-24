@@ -1,5 +1,6 @@
 /* ---------- dirigirla: destino, giro, esquiva y paso ---------- */
-let wm=0,phase=0,lt=0,dest=null,facing=null,spd=0,stuck=0,bestD=1e9,wanderT=0;let keys=new Set(),dyn=[],peer=null;   // dyn: los demás personajes, que también ocupan sitio
+let wm=0,phase=0,lt=0,dest=null,facing=null,spd=0,stuck=0,bestD=1e9,wanderT=0;let keys=new Set(),dyn=[],peer=null,sit=null,held=null,cita=null;   // sit: sentado · held: lo que lleva en la mano · cita: sitio al que va solo
+   // dyn: los demás personajes, que también ocupan sitio
 const obst=()=>dyn.length?dyn.concat(solids):solids;
 let mark=new THREE.Group();{const a=new THREE.Mesh(new THREE.RingGeometry(1.0,1.75,40),solid('#17131c')),b=new THREE.Mesh(new THREE.RingGeometry(1.15,1.6,40),solid('#d8392f')),c=new THREE.Mesh(new THREE.CircleGeometry(.35,20),solid('#d8392f'));b.position.z=.01;mark.add(a,b,c);mark.rotation.x=-PI/2;mark.position.y=.0;mark.visible=false;S.add(mark)}
 const camYaw=()=>Math.atan2(cam.position.x-fig.position.x,cam.position.z-fig.position.z);
@@ -49,10 +50,10 @@ function steer(t,dt){
  // marca de destino
  mark.visible=!!dest&&!keys.size&&!(opt.walk&&!hold);if(dest){mark.position.x=dest[0];mark.position.z=dest[1];const q=still?1:1+.12*sin(t*7);mark.scale.set(q,q,1)}
  return m}
-function animate(t){const dt=max(0,min(.05,t-lt));lt=t;dyn=duo&&!F&&(dest||act||wm>.05)?[{x:MATE.position.x,z:MATE.position.z,r:3.3}]:[];move_(t,dt);if(duo){elStep(dt,t);chat(dt)}if(F&&F.st!=='fuera'){clash(dt);const C=F.caps;// el que pega pasa y la guardia del otro cede: sus brazos se apartan del brazo o la pierna que llega
-  const hit=A=>A.C&&ATK[A.k]&&A.x&&A.x.go,P=hit(F.rob)&&!hit(F.her)?F.rob:F.her;for(const A of[P,other(P)]){const L=C?A===P?C.get(other(A)).filter(c=>c.q==='t'):capsOf(P).filter(c=>c.q!=='p'||hit(P)&&LEG(P.k)):[];XC=L.map(c=>[c.a,c.b,c.r]);withA(A,()=>unclip(A.arms??={},dt))}XC=null}else unclip(ARM,dt)}
-function move_(t,dt){if(F){if(F.st==='fuera')duelOut(dt);else{duelStep(dt,t);return}}const m=steer(t,dt);
+function animate(t){const dt=max(0,min(.05,t-lt));lt=t;casa(dt);dyn=duo&&!F&&!sit&&!cita&&(dest||act||wm>.05)?[{x:MATE.position.x,z:MATE.position.z,r:3.3}]:[];move_(t,dt);if(duo){elStep(dt,t);chat(dt)}servicio(dt,t);if(F&&F.st!=='fuera'){clash(dt);const C=F.caps;// el que pega pasa y la guardia del otro cede: sus brazos se apartan del brazo o la pierna que llega
+  const hit=A=>A.C&&ATK[A.k]&&A.x&&A.x.go,P=hit(F.rob)&&!hit(F.her)?F.rob:F.her;for(const A of[P,other(P)]){const L=C?A===P?C.get(other(A)).filter(c=>c.q==='t'):capsOf(P).filter(c=>c.q!=='p'||hit(P)&&LEG(P.k)):[];XC=L.map(c=>[c.a,c.b,c.r]);withA(A,()=>unclip(A.arms??={},dt))}XC=null}else unclip(ARM,dt);cosas(dt)}
+function move_(t,dt){if(F){if(F.st==='fuera')duelOut(dt);else{duelStep(dt,t);return}}if(sit){sitStep(t,dt);return}if(cita)citaStep(dt);const m=steer(t,dt);
  if(greet&&facing===null){if(t0===null||t-t0>3.4)t0=t-(t0===null||t-t0>4.5?0:invUp(last));greet=0}
- if(t0===null){if(still){pose(m||act?0:1,0,0,m,phase);runAct(dt);return}t0=t}
- let c=t-t0;if(c>CY){if(still||m>0||opt.walk||act||CH.on){c=CY;t0=t-CY}else{t0+=CY;c-=CY}}   // andando solo saluda si se lo pides
- const[u,w]=cyc(c);last=u;pose(u,w,still&&!m&&c>=CY?0:t,m,phase);runAct(dt)}
+ if(t0===null){if(still){last=m||act||held?0:1;pose(last,0,0,m,phase);runAct(dt);conHelado(t,dt);return}t0=t}
+ let c=t-t0;if(c>CY){if(still||m>0||opt.walk||act||CH.on||held||cita){c=CY;t0=t-CY}else{t0+=CY;c-=CY}}   // andando solo saluda si se lo pides
+ const[u,w]=cyc(c);last=u;pose(u,w,still&&!m&&c>=CY?0:t,m,phase);runAct(dt);conHelado(t,dt)}

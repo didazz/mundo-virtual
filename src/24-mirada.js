@@ -9,7 +9,7 @@ function gesture(){ // expresión según lo que esté pasando
  if(act&&act.out===null){const n=act.name,t=act.t;if(n==='baile')return['sonrisa','risa','guino','sonrisa'][Math.floor(t/2.2)%4];if(n==='pirueta')return'normal';if(n==='beso')return t<.25?'sonrisa':t<1.3?'beso':t<2?'guino':'sonrisa';if(n==='lucha'||n==='punos'||n==='patada'||n==='giratoria'||n==='voladora')return act.C.dur-t<.9?'sonrisa':'esfuerzo';return act.C.dur-t<.55?'sonrisa':t<.3?'reto':'esfuerzo'}
  if(moodT>0)return mood;if(last>.35)return'sonrisa';return RUN>.4?'esfuerzo2':'normal'}
 EXP.beso={o:.5,w:.5,q:.1,b:.25,s:.1,m:.1,c:-1.25};EXP.esfuerzo2={a:.25,s:.35,m:.35,c:-.2};
-let bl=1;
+let bl=1,blink=2.5;
 function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  fig.updateMatrixWorld(true);const cw=B.chest.matrixWorld,hp_=V(0,0,0).setFromMatrixPosition(B.head.matrixWorld);hp_.y+=1.2;
  // ángulos del objetivo vistos desde el pecho
@@ -22,7 +22,7 @@ function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  if(act?.name==='beso'){A.m='cam';A.t=1.5}
  const m=faceSel==='pensar'?'lado':faceSel==='triste'?'abajo':faceSel!=='auto'?'cam':A.m;
  let ty,tp;if((m==='cam'||m==='otro')&&seen){ty=clamp(c[0],-1.15,1.15);tp=clamp(c[1],-.5,.45)}else if(m==='abajo'){ty=A.y*.4;tp=-.42}else{ty=faceSel==='pensar'?.45:A.y;tp=faceSel==='pensar'?.22:A.p}
- const wt=fight?0:act&&act.out===null?(act.name==='beso'?1:act.name==='baile'?.55:FLIPS.has(act.name)?0:.7):1;A.w+=(wt-A.w)*(1-Math.exp(-dt*9));
+ const wt=fight?0:A.co?.12:act&&act.out===null?(act.name==='beso'?1:act.name==='baile'?.55:FLIPS.has(act.name)?0:.7):1;A.w+=(wt-A.w)*(1-Math.exp(-dt*9));
  // muelle suave: el cuello acompaña y la cabeza llega
  const k=1-Math.exp(-dt*5.5);A.Y+=(ty*.86-A.Y)*k;A.P+=(tp*.8-A.P)*k;A.R+=(A.r*(faceSel==='auto'||faceSel==='sonrisa'?1:.8)-A.R)*(1-Math.exp(-dt*3.2));
  A.nod+=dt;const nd=A.nod<.9&&!still?.1*sin(A.nod/.9*T2*1.5)*(1-A.nod/.9):0;
@@ -33,7 +33,7 @@ function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  if(!still){if(t>blink+.16)blink=t+1.6+Math.random()*3.6;bl=t>blink?abs((t-blink)/.08-1):1;bl=min(bl,1)}
  const f=FC_.cur,kk_=1-Math.exp(-dt*(fight?26:15));for(const n of FK){const g=n==='gx'?A.gx:n==='gy'?A.gy:E[n]??FACE0[n];f[n]+=(g-f[n])*(n==='gx'||n==='gy'?1-Math.exp(-dt*32):kk_)}f.x=E.x?1:0;
  // se repinta solo cuando cambia; de lejos, en un lienzo cuatro veces menor
- const near=cam.position.distanceTo(hp_)<34,T=FT[near?1:0],P={...f};if(A.sp){const s=max(0,.5*sin(t*15.7)+.35*sin(t*9.1+1)+.3*sin(t*23));P.m=min(.95,P.m*.35+.06+.95*s);P.c=P.c*.5-.55*max(0,sin(t*6.3))}if(wink<1)P.w=min(P.w,wink);A.ow=wink;if(bl<1){P.o=min(P.o,P.o*bl);P.w=min(P.w,P.w*bl)}for(const n of FK)P[n]=Math.round(P[n]*40)/40;
+ const near=cam.position.distanceTo(hp_)<34,T=FT[near?1:0],P={...f};if(A.sp){const s=max(0,.5*sin(t*15.7)+.35*sin(t*9.1+1)+.3*sin(t*23));P.m=min(.95,P.m*.35+.06+.95*s);P.c=P.c*.5-.55*max(0,sin(t*6.3))}if(A.bo>.02){P.m=lerp(P.m,1.15,A.bo);P.s*=1-.6*A.bo;P.c=lerp(P.c,-.3,A.bo);P.t=0}else if(A.ch>0){P.m=min(P.m,.1)+.09*max(0,sin(t*12));P.c=P.c*.4-.2+.2*sin(t*6);P.s=.5}if(wink<1)P.w=min(P.w,wink);A.ow=wink;if(bl<1){P.o=min(P.o,P.o*bl);P.w=min(P.w,P.w*bl)}for(const n of FK)P[n]=Math.round(P[n]*40)/40;
  const key=FK.map(n=>P[n]).join();if((key!==FC_.key||T!==FC_.T)&&(t-FC_.last>.03||t<FC_.last)){drawFace(T,P);FC_.key=key;FC_.T=T;FC_.last=t;FC_.n=(FC_.n||0)+1;hm.uniforms.map.value=T.t}}
 const FACES=[['auto','Automática'],['sonrisa','Sonreír'],['risa','Reír'],['guino','Guiño'],['sorpresa','Sorpresa'],['pensar','Pensar'],['enfado','Enfado'],['triste','Triste']];
 const fb=document.getElementById('faces');fb.innerHTML=FACES.map(([k,n])=>`<button data-e="${k}" aria-pressed="${k==='auto'}">${n}</button>`).join('');
