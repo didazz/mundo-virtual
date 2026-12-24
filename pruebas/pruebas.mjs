@@ -59,6 +59,24 @@ const PRUEBAS = {
     }
     return txt.join(' / ');
   },
+  // la cámara de cine no corta ni cambia de sentido de golpe: ni paseando, ni con acrobacias, ni peleando
+  async camara(p) {
+    const r = await p.evaluate(() => {
+      const f = figura, Y = [], D = []; let T = 50, y = 0, prev = null, cortes = 0, bruscos = 0, acercones = 0, ultimo = -99, zoom = -99;
+      f.manual = 1; f.setCine(true); f.duo(true);
+      const corre = n => { for (let i = 0; i < n; i++) { f.tick(T += 1 / 60); if (i % 2) continue; const c = f.cam.position, t = f.ctl.target, a = Math.atan2(c.x - t.x, c.z - t.z);
+        if (prev !== null) { const e = Math.atan2(Math.sin(a - prev), Math.cos(a - prev)); if (Math.abs(e) > .2) cortes++; y += e; } prev = a; Y.push(y); D.push(Math.log(c.distanceTo(t))); } };
+      for (let s = 0; s < 12; s++) { const a = s * 2.4, R = s * 31 % 85; f.ir(Math.sin(a) * R, Math.cos(a) * R); corre(260); if (s % 2 === 0) { corre(400); f.play(['baile', 'salto', 'beso'][s / 2 % 3]); corre(280); } }
+      f.duel(); for (let s = 0; s < 10; s++) { if (f.duelo()) f.cmd(['jab', 'directo', 'patada', 'gancho'][s % 4]); corre(120); }
+      const v = (L, i, j) => (L[j] - L[i]) / .4;   // velocidad media en 0,4 s, antes y después
+      for (let i = 12; i < Y.length - 12; i++) {
+        if (Math.abs(v(Y, i, i + 12) - v(Y, i - 12, i)) > .45 && i - ultimo > 25) { bruscos++; ultimo = i; }
+        if (Math.abs(v(D, i, i + 12) - v(D, i - 12, i)) > .9 && i - zoom > 25) { acercones++; zoom = i; } }
+      return {cortes, bruscos, acercones, min: Y.length / 1800};
+    });
+    exige(!r.cortes && r.bruscos <= 1 && r.acercones <= 2, JSON.stringify(r));
+    return `${r.min.toFixed(1)} min sin cortes, ${r.bruscos} cambios bruscos, ${r.acercones} acercones`;
+  },
   // el acompañante va a su lado sin pisarla ni atravesar nada, baila al compás y se aparta de acrobacias y peleas
   async acompanante(p) {
     let txt = [];
@@ -69,6 +87,22 @@ const PRUEBAS = {
       txt.push(`a ${r.mediaAndando / 10} m de media andando`);
     }
     return txt.join(' / ');
+  },
+  // al posarse, los pies no giran a toda velocidad para alcanzar al cuerpo
+  async pies(p) {
+    const r = await p.evaluate(() => {
+      const f = figura, V = f.V3, Q = f.fig.quaternion.constructor, o = {}; let T = 50; f.manual = 1; f.setCine(false); f.duo(false);
+      for (const n of ['pirueta', 'giratoria', 'patada', 'lucha', 'baile']) {
+        f.ir(0, 0); for (let k = 0; k < 200; k++) f.tick(T += 1 / 60); f.play(n); o[n] = 0; const antes = {};
+        for (let k = 0; k < 400 && f.actual(); k++) { f.tick(T += 1 / 60); const q = f.huesos.hips.getWorldQuaternion(new Q()), h = new V(0, 0, 1).applyQuaternion(q);
+          for (const pie of ['footR', 'footL']) { const b = f.huesos[pie], d = new V(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new Q())), a = Math.atan2(d.x, d.z) - Math.atan2(h.x, h.z);
+            const bajo = new V().setFromMatrixPosition(b.matrixWorld).y < 4 && new V(0, 1, 0).applyQuaternion(q).y > .7;
+            if (bajo && antes[pie] != null) o[n] = Math.max(o[n], Math.abs(Math.atan2(Math.sin(a - antes[pie]), Math.cos(a - antes[pie]))) * 60); antes[pie] = bajo ? a : null; } }
+        o[n] = +o[n].toFixed(1); }
+      return o;
+    });
+    exige(Object.values(r).every(v => v < 25), 'pie girando a ' + JSON.stringify(r) + ' rad/s');
+    return JSON.stringify(r) + ' rad/s';
   },
   // el guiño cierra y abre el ojo en unas décimas
   async guino(p) {
@@ -91,10 +125,12 @@ const PRUEBAS = {
     await p.touchscreen.tap(300, 520);
     await p.waitForFunction(c => Math.hypot(figura.fig.position.x - c.x, figura.fig.position.z - c.z) > 0.5, c, {timeout: 20000}).catch(() => { throw new Error('no va al suelo tocado'); });
     await p.tap('#who'); exige(await p.evaluate(() => figura.quien()) === 'Él', 'el botón no cambia de personaje');
-    await p.tap('#cine'); await p.tap('[data-a=beso]'); await hasta(() => figura.gesto() === 'beso', 'no lanza el beso'); await hasta(() => !figura.actual(), 'el beso no acaba');
+    exige(!await p.isVisible('#acts'), 'los movimientos ocupan pantalla');
+    await p.tap('#cine'); await p.tap('#more'); await p.tap('[data-a=beso]'); await hasta(() => figura.gesto() === 'beso', 'no lanza el beso'); await hasta(() => !figura.actual(), 'el beso no acaba');
     await p.tap('[data-a=duelo]');
     await hasta(() => figura.duelo()?.st === 'pelea', 'no empieza la pelea');
     await p.tap('[data-f=fin]'); await hasta(() => !figura.duelo(), 'Terminar no acaba la pelea');
+    exige(!await p.isVisible('#acts'), 'los botones de pelea no se van');
     return 'cámara, expresiones, andar, cambio de personaje, beso y pelea';
   },
 };

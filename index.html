@@ -19,13 +19,14 @@ h1{position:fixed;left:18px;top:14px;margin:0;z-index:2;font:400 clamp(28px,5vw,
 #load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2;background:var(--paper);border:3px solid var(--ink);padding:12px 18px}
 #hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 24px),430px);margin:0;z-index:2;background:var(--paper);border:3px solid var(--ink);padding:8px 14px;text-align:center;pointer-events:none}
 nav #faces{overflow-x:auto;max-width:100%;scrollbar-width:none}
-#faces button{flex:none}
+#faces button,#opts button{flex:none}
+#opts{flex-wrap:wrap;justify-content:center}
 nav #acts{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
 #acts::-webkit-scrollbar{display:none}
 #acts button{flex:none;border:3px solid var(--ink);background:#ffd84a}
 #acts button:hover{background:#ffe98f}
 #acts button.on{background:var(--red);color:#fff}
-nav div[hidden],#hud[hidden]{display:none}
+nav div[hidden],nav #acts[hidden],#hud[hidden]{display:none}
 nav #acts.fight{flex-wrap:wrap;justify-content:center}
 #acts.fight button:first-child{background:#6fd0e6}
 #acts.fight button:last-child{background:var(--paper)}
@@ -59,8 +60,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <button id="who">Llevar a él</button>
 <canvas id="c" aria-label="Personaje de cómic en 3D en una plaza; toca el suelo para que camine"></canvas>
 <nav>
-<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. Los botones amarillos son movimientos; con Lucha aparece un rival.</p>
-<div id="acts" role="group" aria-label="Movimientos"></div>
+<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. En Más están los movimientos y la lucha.</p>
+<div id="acts" hidden role="group" aria-label="Movimientos"></div>
 <div id="views"><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
 <div id="faces" hidden role="group" aria-label="Expresión"></div>
 <div id="opts" hidden><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
@@ -710,7 +711,7 @@ load.remove();document.body.dataset.ready=1;
 document.getElementById('views').onclick=e=>{const v=e.target.dataset.v;if(v){document.getElementById('faces').hidden=v!=='face';setCine(false);document.getElementById('faces').hidden=v!=='face';size();place(v);toggle('spin',false);AT.m='cam';AT.t=3}};
 const opt={duo:true,walk:false,spin:false,ink:true,wire:false,bones:false};
 function toggle(o,v){opt[o]=v;if(o==='duo')setDuo(v);if(o==='walk'){if(!v)dest=null;wanderT=0}document.querySelector(`[data-o=${o}]`).setAttribute('aria-pressed',v);ctl.autoRotate=opt.spin;inks.forEach(k=>k.visible=opt.ink&&!opt.wire);mats.forEach(m=>{if(!m.prop)m.wireframe=opt.wire});winks.forEach(k=>k.visible=opt.ink);bones.forEach(b=>b.visible=opt.bones)}
-const more=document.getElementById('more');more.onclick=()=>{const v=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',v);document.getElementById('opts').hidden=document.getElementById('tint').hidden=!v};
+const more=document.getElementById('more');more.onclick=()=>{const v=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',v);document.getElementById('opts').hidden=document.getElementById('tint').hidden=document.getElementById('acts').hidden=!v;size()};
 document.getElementById('opts').onclick=e=>{const o=e.target.dataset.o;if(o){toggle(o,!opt[o]);if(o==='spin'&&opt.spin&&CI.on)setCine(false),toggle('spin',true)}};
 const tb=document.getElementById('tint');tb.innerHTML=TINT.map((t,i)=>`<button style="--c:${t[0]}" aria-label="Cazadora ${t[2].toLowerCase()}" aria-pressed="${!i}"></button>`).join('');
 size();place('front',1);
@@ -801,7 +802,7 @@ const hook=[guard(0),[.12,{La:[.75,-.45,.1,.1,.35,.9],r:[.1,-.75,0]}],[.28,{La:[
 const upper=[guard(0),[.18,{h:[-.2,-1.7,0],r:[.25,-.75,-.1],Ra:[.3,-.95,-.05,-.1,.1,1],Rp:[-.1,1,-.2]}],[.36,{h:[.25,-.15,.5],r:[-.08,.5,0],s:[-.12,.3,0],n:[-.05,-.55,0],Ra:[-.12,.12,1,-.12,1,.3],Rp:[0,0,-1],Ro:[.85,0]}],[.46,{}],guard(.8)];
 const duck=[guard(0),[.18,{h:[-.75,-2.6,0],r:[.35,-.45,.25]}],[.34,{h:[.75,-2.5,.1],r:[.35,-.3,-.25]}],guard(.55)];
 const front=[guard(0),[.2,{h:[.62,-.35,1.0],r:[.02,-.1,0],n:[0,.05,0],Rk:[0],Rq:[1.75,.05,0,2.1,.2]}],[.33,{h:[.62,-.2,1.15],r:[-.42,-.05,0],s:[.35,0,0],Rq:[1.95,0,0,.1,-.15],Ra:[.6,-.7,-.1,.1,.2,.9]}],[.42,{}],[.58,{r:[-.05,-.2,0],s:[.1,0,0],Rq:[1.5,.05,0,2,.2]}],guard(.85)];
-const T2=2*PI,round_=[guard(0),[.2,{h:[.6,-.5,.9],r:[.05,.35,-.1],Rk:[0],Rq:[.9,.5,0,1.9,.5],Lo:[.15,.8]}],[.36,{h:[.62,-.25,1.1],r:[-.05,1.45,-.62],s:[0,-.2,.25],n:[0,-1,0],Rq:[.35,1.15,-.5,1.7,.8],Lo:[.3,1.7],Ra:[.8,-.5,-.3,.6,-.7,.2]}],[.46,{r:[-.05,1.75,-.68],Rq:[.25,1.22,-.5,.08,.9],Lo:[.3,1.9]}],[.56,{r:[-.05,2.1,-.55]}],[.78,{h:[.6,-.4,.9],r:[.05,3.9,-.12],s:[.1,.2,0],n:[0,.4,0],Rq:[.7,.35,0,1.5,.5],Lo:[.3,4],Ra:G.Ra}],[1.0,{h:[.2,-.55,.1],r:[.06,T2-.6,0],n:G.n,Rk:[1],Rf:[1.05,.25,-1.1],Ro:[.4,.7-T2],Lo:[0,T2]}],guard(1.2,{r:[.06,T2-.45,0],Ro:[.22,.7-T2],Lo:[0,T2+.1]})];
+const T2=2*PI,round_=[guard(0),[.2,{h:[.6,-.5,.9],r:[.05,.35,-.1],Rk:[0],Rq:[.9,.5,0,1.9,.5],Lo:[.15,.8]}],[.36,{h:[.62,-.25,1.1],r:[-.05,1.45,-.62],s:[0,-.2,.25],n:[0,-1,0],Ro:[.4,.7-1.45],Rq:[.35,1.15,-.5,1.7,.8],Lo:[.3,1.7],Ra:[.8,-.5,-.3,.6,-.7,.2]}],[.46,{r:[-.05,1.75,-.68],Rq:[.25,1.22,-.5,.08,.9],Lo:[.3,1.9]}],[.56,{r:[-.05,2.1,-.55]}],[.78,{h:[.6,-.4,.9],r:[.05,3.9,-.12],s:[.1,.2,0],n:[0,.4,0],Rf:[1.05,.7,-1.1],Ro:[.4,.7-3.9],Rq:[.7,.35,0,1.5,.5],Lo:[.3,4],Ra:G.Ra}],[1.0,{h:[.2,-.55,.1],r:[.06,T2-.6,0],n:G.n,Rk:[1],Rf:[1.05,.25,-1.1],Ro:[.4,.7-T2],Lo:[0,T2]}],guard(1.2,{r:[.06,T2-.45,0],Ro:[.22,.7-T2],Lo:[0,T2+.1]})];
 const spinB=round_.map(([t,o])=>[t,o]);
 // encadena bloques que empiezan y acaban en guardia
 const chain=(...L)=>{let t=0,K_=[];for(const[b,sc=1,gap=0]of L){const e=b[b.length-1][0]*sc;K_.push(...(K_.length?b.slice(1):b).map(([q,o])=>[t+q*sc,o]));t+=e;if(gap){t+=gap;K_.push([t,{}])}}return K_};
@@ -829,7 +830,7 @@ const encoge=()=>({keys:[[0,N],[.3,{Ra:[.4,-.85,.05,.62,.25,.72],La:[.4,-.85,.05
 const anima=()=>{const U={Ra:[.42,.9,.12,-.08,1,.05],La:[.42,.9,.12,-.08,1,.05],...X2('p',[0,0,1]),...X2('c',fist)},K_=[[0,N],[.22,{h:[0,-1,0],...X2('a',[.4,-.6,.5,-.1,.6,.7]),...X2('c',fist)}]];for(let i=0;i<3;i++)K_.push([.5+i*.44,{...U,h:[0,.0,0],n:[-.14,0,.06*(i%2?1:-1)]}],[.72+i*.44,{h:[0,-.75,0],...X2('a',[.55,.55,.3,-.1,.95,.2])}]);K_.push([2.1,N]);return{keys:K_}};
 // beso lanzado a la cámara: mano a los labios, la abre y lo sopla
 const beso=()=>({cam:1,ev:[[1.2,'hand','♥'],[1.36,'hand','♥'],[1.55,'hand','♥']],keys:[[0,N],[.2,{Ra:[.75,-.62,.4,.2,.35,.95],Rp:[-.4,.2,-.9]}],[.46,{Ra:[.56,-.4,.8,-.68,.7,-.2],Rp:[-.25,.1,-1],Rc:[.12,.14,.2,.3],s:[.03,.06,0],n:[.04,0,.08]}],[.8,{n:[.1,0,.1]}],[1.12,{Ra:[.02,-.34,.94,-.42,.3,.86],Rp:[0,1,.12],Rc:[.02,.02,.05,.1],s:[.1,-.05,0],n:[-.06,0,-.04],h:[0,-.05,.25]}],[1.75,{Ra:[.08,-.36,.93,-.36,.34,.87],n:[-.04,0,.1]}],[2.5,N]]});
-const ballet=()=>{const A={Ra:[.55,.55,.6,-.45,.55,.6],La:[.55,.55,.6,-.45,.55,.6]},K_=[[0,N],[.5,{...ST_,h:[0,-1.1,0],...X2('o',[0,.9]),...X2('a',[.75,-.25,.5,-.3,-.05,.9]),...X2('p',[-.6,0,-.7]),...X2('c',open_)}]];for(let i=0;i<=12;i++){const a=i/12*3*T2;K_.push([.85+i*.13,{h:[.85,.75,.1],r:[0,a,0],s:[-.06,0,0],n:[0,0,0],Rk:[0],Rq:[1.05,.75,.5,2.05,.8],Lf:[.85,0,.1],Lo:[1.05,a+.4],...(i<11?A:{})}])}
+const ballet=()=>{const A={Ra:[.55,.55,.6,-.45,.55,.6],La:[.55,.55,.6,-.45,.55,.6]},K_=[[0,N],[.5,{...ST_,h:[0,-1.1,0],...X2('o',[0,.9]),...X2('a',[.75,-.25,.5,-.3,-.05,.9]),...X2('p',[-.6,0,-.7]),...X2('c',open_)}]];for(let i=0;i<=12;i++){const a=i/12*3*T2;K_.push([.85+i*.13,{h:[.85,.75,.1],r:[0,a,0],s:[-.06,0,0],n:[0,0,0],Rk:[0],Rq:[1.05,.75,.5,2.05,.8],Lf:[.85,0,.1],Lo:[1.05,a+.4],Rf:[1,.6,-1],Ro:[.6,.5-a],...(i<11?A:{})}])}
  const e=3*T2;K_.push([2.8,{...ST_,h:[0,-.9,0],r:[0,e,0],Rk:[1],Rf:[1,0,-1.4],Ro:[.5,.5-e],Lf:[1,0,.8],Lo:[0,.6+e],...X2('a',[.95,.15,.2,.85,.35,.2]),n:[-.1,0,0]}],[3.4,{}],[3.9,{...N,r:[0,e,0],Ro:[0,.16-e],Lo:[0,.5+e]}]);return{keys:K_}};
 const CL={charla,beso,encoge,anima,salto:()=>salto(act0spd),voltereta:roll,mortal:()=>flip(1,5),atras:()=>flip(-1,-5),rueda,pino,punos,patada:()=>({W:1,base:G,ev:[[.33,'footR','¡PUM!']],keys:[...chain([front,1]),[1.25,N]]}),giratoria:()=>({W:1,base:G,ev:[[.46,'footR','¡ZAS!']],keys:[...round_,[1.65,{...N,r:[0,T2,0],Ro:[0,.16-T2],Lo:[0,.5+T2]}]]}),voladora:volad,lucha:()=>{const c=lucha();return{...c,ev:c.hits}},baile:()=>baile,pirueta:ballet};
 const MENU=[['duelo','Lucha'],['beso','Beso'],['lucha','Combo'],['baile','Bailar'],['salto','Saltar'],['voltereta','Voltereta'],['mortal','Mortal'],['atras','Mortal atrás'],['rueda','Rueda'],['pino','Pino'],['punos','Puñetazos'],['patada','Patada'],['giratoria','Giratoria'],['voladora','Voladora'],['pirueta','Pirueta'],['wave','Saludar']];
@@ -1021,7 +1022,7 @@ const acts=document.getElementById('acts'),hud=document.getElementById('hud');
 const fill=(L,p)=>acts.innerHTML=L.map(([k,n])=>`<button data-${p}="${k}">${n}</button>`).join('');
 fill(MENU,'a');
 function bars(){hud.querySelectorAll('i').forEach((b,i)=>b.style.transform=`scaleX(${(i?F.rob:F.her).hp/100})`)}
-function fightUI(v){acts.classList.toggle('fight',v);fill(v?FM:MENU,v?'f':'a');acts.scrollLeft=0;hud.hidden=!v;document.getElementById('who').hidden=v||!duo;if(v){bars();document.getElementById('rn').textContent='Robot · nivel '+LV}document.getElementById('views').hidden=v;document.getElementById('faces').hidden=true;if(v&&more.getAttribute('aria-expanded')==='true')more.click();size()}
+function fightUI(v){acts.classList.toggle('fight',v);fill(v?FM:MENU,v?'f':'a');acts.scrollLeft=0;hud.hidden=!v;document.getElementById('who').hidden=v||!duo;if(v){bars();document.getElementById('rn').textContent='Robot · nivel '+LV}document.getElementById('views').hidden=v;document.getElementById('faces').hidden=true;if(v&&more.getAttribute('aria-expanded')==='true')more.click();acts.hidden=!v;size()}
 const cmd=k=>{if(!F||F.st==='fuera')return;if(k==='fin'){endDuel();return}F.man_=1;const X=F.rob.x,h=F.her;
  if(k==='def'){F.q=null;if(X&&!X.done)X.want=1;else if(free_(h)&&F.st==='pelea')setC(h,'finta',.06)}else if(ATK[k])F.q=k;light2()};
 const light2=()=>acts.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',!!F&&b.dataset.f===F.q));
@@ -1104,9 +1105,10 @@ function setDuo(v){duo=MATE.visible=v;who_();if(v&&MATE.position.distanceTo(fig.
 // qué hace él según lo que esté haciendo ella
 function elStep(dt,t){const P=LEAD.position,yaw=LEAD.rotation.y,her={spd,AMP,RUN,go:!!dest||hold||keys.size>0||opt.walk&&wm>.3,act:busy()?act.name:'',ct:act?act.t:0,greet:last>.5},f=F&&F.st!=='fuera'?F:null,rp=rfig.position,cy=camYaw();
  swap(EL,()=>{const Q_=fig.position,dx=P.x-Q_.x,dz=P.z-Q_.z,d=hypot(dx,dz),face=Math.atan2(dx,dz);wanderT=1e9;HUR+=((f?1:1+.6*ss(8.5,15,d))-HUR)*min(1,dt*2);   // si se queda atrás, aprieta el paso
-  dyn=[{x:P.x,z:P.z,r:EL.fr=min(f?6:3.3,(EL.fr||3.3)+dt*4)}];if(f)dyn.push({x:rp.x,z:rp.z,r:EL.fr});
+  dyn=[{x:P.x,z:P.z,r:EL.fr=min(f?6:3.7,(EL.fr||3.7)+dt*4)}];if(f)dyn.push({x:rp.x,z:rp.z,r:EL.fr});
   if(EL.hi){EL.hi=0;if(!busy()&&!dest){facing=cy_(fig);greet=1}say('sonrisa',2.5);AT.m='cam';AT.t=3}
-  if(f){// mira la pelea desde un lado, al fondo del plano
+  if(f){// mira la pelea desde un lado, al fondo del plano; si acaba delante de la cámara, cambia de sitio
+   const cy=CI.on&&CI.cat==='pelea'&&CI.sh?CI.base:camYaw();EL.re=(EL.re||0)+dt;if(EL.spot&&!EL.go&&EL.re>2.5&&abs(wrap(cy-Math.atan2(EL.spot[0]-P.x,EL.spot[1]-P.z)))<1.1){EL.spot=null;EL.re=0}
    const mx=(P.x+rp.x)/2,mz=(P.z+rp.z)/2;if(busy()&&act.C.loop)stopAct();
    if(!EL.spot||hypot(EL.spot[0]-mx,EL.spot[1]-mz)<15||hypot(EL.spot[0]-mx,EL.spot[1]-mz)>38){// sitio despejado, sin cruzar por en medio de la pelea ni plantarse ante la cámara
     let b=1e9;for(let i=-7;i<=7;i++){const a=cy+PI+i*.36,x=mx+sin(a)*21,z=mz+cos(a)*21,[p,q]=free(x,z,2.4),ux=p-Q_.x,uz=q-Q_.z,t=clamp(((mx-Q_.x)*ux+(mz-Q_.z)*uz)/(ux*ux+uz*uz+.01),0,1),near=hypot(Q_.x+ux*t-mx,Q_.z+uz*t-mz),c=hypot(p-x,q-z)*2+max(0,abs(i)-1.5)*1.1+(abs(i)>5?25:0)+hypot(ux,uz)*.12+(t>.02?max(0,13-near)*2.5:0);if(c<b){b=c;EL.spot=[p,q]}}dest=null;EL.go=1}
@@ -1118,7 +1120,7 @@ function elStep(dt,t){const P=LEAD.position,yaw=LEAD.rotation.y,her={spd,AMP,RUN
   else{EL.spot=null;
    if(her.act==='baile'){// baila con ella, al mismo compás
     if(act&&act.name==='baile'&&act.out===null){if(abs(act.t-her.ct)>.02)act.t+=clamp(her.ct-act.t,-dt*.5,dt*.5)}
-    else if(d>9.2&&d<13&&!dest&&!busy()){fig.rotation.y=wrap(fig.rotation.y);play('baile');act.t=her.ct;act.turn=wrap(yaw-fig.rotation.y)}
+    else if(d>9.9&&d<13&&!dest&&!busy()){fig.rotation.y=wrap(fig.rotation.y);play('baile');act.t=her.ct;act.turn=wrap(yaw-fig.rotation.y)}
     else if(!busy())near_(P,cy,10.6,d)}
    else{if(busy()&&act.name==='baile')stopAct();
     if(her.act&&!['charla','encoge','anima','beso'].includes(her.act)){// acrobacias: se aparta y mira
@@ -1138,7 +1140,7 @@ function elStep(dt,t){const P=LEAD.position,yaw=LEAD.rotation.y,her={spd,AMP,RUN
 document.getElementById('who').onclick=lleva;
 const cy_=f=>Math.atan2(cam.position.x-f.position.x,cam.position.z-f.position.z);
 // se coloca junto a ella, de medio lado: mirándola pero abierto a la cámara
-function near_(P,cy,D,d){const Q_=fig.position;EL.nt=max(0,(EL.nt||0)-1/60);if(!dest&&(!EL.nt||d<4.9)&&(d>D+(D>9?2:4.5)||d<D-(D>9?1.2:2.2))&&!busy()){const c0=Math.atan2(Q_.x-P.x,Q_.z-P.z);let b=1e9,g=null;for(let i=0;i<12;i++){const a=i/12*2*PI,x=P.x+sin(a)*D,z=P.z+cos(a)*D,[p,q]=free(x,z),c=hypot(p-x,q-z)*3+max(0,D-1-hypot(p-P.x,q-P.z))*5+abs(wrap(a-c0))*1.6+2.2*abs(cos(a-cy));if(c<b){b=c;g=[p,q]}}EL.nt=2.5;go(...g)}
+function near_(P,cy,D,d){const Q_=fig.position;EL.nt=max(0,(EL.nt||0)-1/60);if(!dest&&(!EL.nt||d<4.9)&&(d>D+(D>9?2:4.5)||d<D-(D>9?.7:2.2))&&!busy()){const c0=Math.atan2(Q_.x-P.x,Q_.z-P.z);let b=1e9,g=null;for(let i=0;i<12;i++){const a=i/12*2*PI,x=P.x+sin(a)*D,z=P.z+cos(a)*D,[p,q]=free(x,z),c=hypot(p-x,q-z)*3+max(0,D-1-hypot(p-P.x,q-P.z))*5+abs(wrap(a-c0))*1.6+2.2*abs(cos(a-cy));if(c<b){b=c;g=[p,q]}}EL.nt=2.5;go(...g)}
  if(!dest&&!busy()&&facing===null){const a=Math.atan2(P.x-Q_.x,P.z-Q_.z),e=wrap(cy_(fig)-a),w=a+clamp(e,-.75,.75);if(abs(wrap(w-fig.rotation.y))>.6)facing=w}}
 function heads(dt,t){headStep(dt,t);if(duo){flexes();swap(EL,()=>{headStep(dt,t+.7);flexes()})}}
 const hello=()=>{if(busy()||F)return;if(!dest)facing=camYaw();greet=1};
@@ -1165,14 +1167,16 @@ addEventListener('keydown',e=>{if(e.key==='Shift')keys.has('u')||keys.has('d')||
 addEventListener('keyup',e=>{if(e.key==='Shift')keys.delete('run');const k=kk(e);if(k&&keys.delete(k)&&![...keys].some(q=>q!=='run')){keys.clear();dest=null}});addEventListener('blur',()=>{keys.clear();hold=null;fingers.clear()});
 /* ---------- la cámara esquiva ----------
  Nada del parque se esconde: si algo se cruza, la cámara se adelanta hasta tenerlo detrás y abre el objetivo para conservar el encuadre. */
-const FOVM=62,CAMR=138;
+const FOVM=68,CAMR=138;
 // distancia libre desde el personaje hacia un ángulo dado, para que se le vea de la cintura a la cabeza
-function camFree(az,phi,y,d,cx=focus.x,cz=focus.z){const ux=sin(az),uz=cos(az),sp=max(sin(phi),.2),L=d*sp,y1=y+d*cos(phi);let m=L;
- for(const[x,z,r,lo,hi,nr]of occ){const X=x-cx,Z=z-cz,b=X*ux+Z*uz;if(b<=0||b-r-3>L)continue;const c=abs(X*uz-Z*ux),R=r+.8+2.6*ss(9,2,abs(L-b));if(c>=R)continue;const q=sqrt(R*R-c*c),t0=b-q,t1=min(b+q,L);if(t0<1||t0>L||nr&&L-t0>nr)continue;   // nr: las farolas solo estorban cerca del objetivo
+function camFree(az,phi,y,d,cx=focus.x,cz=focus.z,gros=false){const ux=sin(az),uz=cos(az),sp=max(sin(phi),.2),L=d*sp,y1=y+d*cos(phi);let m=L;
+ for(const[x,z,r,lo,hi,nr]of occ){if(gros&&r<2.5)continue;const X=x-cx,Z=z-cz,b=X*ux+Z*uz;if(b<=0||b-r-3>L)continue;const c=abs(X*uz-Z*ux),R=r+.8+2.6*ss(9,2,abs(L-b));if(c>=R)continue;const q=sqrt(R*R-c*c),t0=b-q,t1=min(b+q,L);if(t0<1||t0>L||nr&&L-t0>nr)continue;   // nr: las farolas solo estorban cerca del objetivo
   for(const h of L-t1<15?[y,min(max(y,14),y+6),2]:[y,min(max(y,14),y+6)]){const h0=lerp(h,y1,t0/L),h1=lerp(h,y1,t1/L);if(max(h0,h1)>lo-.6&&min(h0,h1)<hi+.6){m=min(m,t0-1.2);break}}}
  const b=cx*ux+cz*uz,q=sqrt(max(0,b*b-cx*cx-cz*cz+CAMR*CAMR))-b;return max(7,min(m,q))/sp}
-let PD=0;   // distancia que permite el parque ahora mismo; se anticipa mirando a los lados
-function camAllow(az,phi,y,d,dt,jump){let w=d;for(let i=-4;i<=4;i++)w=min(w,camFree(az+i*.11,phi,y,d)+abs(i)*7);if(jump||!PD)PD=w;else PD+=(w-PD)*(1-Math.exp(-dt*(w<PD?11:1.6)));return min(PD,d)}
+// proporción de la distancia pedida que permite el parque. Entra y sale con inercia, y solo por cosas grandes: una farola que cruza el cuadro no mueve la cámara
+let PD=0,PV=0;
+function camAllow(az,phi,y,d,dt,jump,lo=0){let w=1;const v=dest&&!busy()?spd:0,vx=sin(fig.rotation.y)*v,vz=cos(fig.rotation.y)*v;for(const a of v>2?[0,.5,1]:[0])for(let i=-5;i<=5;i++)w=min(w,camFree(az+i*.11,phi,y,d,focus.x+vx*a,focus.z+vz*a,true)/d+abs(i)*.06);w=max(w,lo);   // lo: más cerca ya no cabría el encuadre
+ if(jump||!PD){PD=w;PV=0}else{const k=2/(w<PD?.85:2.8),e=PD-w,h=min(dt,.05),m=(PV+k*e)*h,q=1/(1+k*h+.48*(k*h)**2+.235*(k*h)**3);PV=(PV-k*m)*q;PD=w+(e+m)*q}return d*min(PD,1)}
 const setFov=f=>{if(abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix()}};
 let held=null;   // en modo manual, la posición que ha elegido el usuario antes de adelantarla
 const camBack=()=>{if(held){cam.position.copy(held.p);setFov(held.f);held=null}};
@@ -1213,44 +1217,55 @@ const camCat=()=>F&&F.st!=='fuera'?(F.st==='ko'?'ko':'pelea'):busy()?'mueve':des
 const lineYaw=()=>Math.atan2(rfig.position.x-fig.position.x,rfig.position.z-fig.position.z);
 function camRead(){const s=new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)),f=cam.fov;CI.x={t:s.theta,p:s.phi,l:Math.log(2*s.radius*Math.tan(f*PI/360)),y:ctl.target.y,f,r:CI.roll};CI.v={t:0,p:0,l:0,y:0,f:0,r:0}}
 // cuánto tendría que acercarse la cámara a lo largo del plano (0 = vía libre)
-function clutter(sh,mir,base){let n=0;for(const u of[0,.25,.5,.75,1]){const a=base+mir*lerp(sh.a[0],sh.a[1],u),d=lerp(sh.H[0],sh.H[1],u)*fit()/(2*Math.tan(sh.f[0]*PI/360));n+=1-min(1,camFree(a,lerp(sh.p[0],sh.p[1],u),sh.y[0],d)/d);if(duo&&!F){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,q=hypot(x,z);if(q<22)n+=.8*ss(.75,.25,abs(wrap(a-Math.atan2(x,z))))}}return n}
-function cut_(sh){return sh.c&&CI.cat==='quieta'&&CI.last.length>1&&rnd()<.35}
-function shot(cat,name){if(!name&&!CI.hist.length&&cat==='quieta')name='arco';const fight=cat==='pelea'||cat==='ko',L=SHOTS[cat];CI.cat=cat;let best=null,bs=1e9;
- let base=fig.rotation.y;if(fight){const y=lineYaw();CI.side=abs(wrap(y+HALF-CI.x.t))<abs(wrap(y-HALF-CI.x.t))?1:-1;base=y+CI.side*HALF}
+function clutter(sh,A,Z){let n=0;for(const u of[0,.25,.5,.75,1]){const a=lerp(A,Z,u),d=lerp(sh.H[0],sh.H[1],u)*fit()/(2*Math.tan(sh.f[0]*PI/360));n+=1-min(1,camFree(a,lerp(sh.p[0],sh.p[1],u),sh.y[0],d)/d);if(duo&&!F){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,q=hypot(x,z);if(q<22)n+=(u===1?2:.5)*ss(.75,.25,abs(wrap(a-Math.atan2(x,z))))}}return n}
+// Cada plano sale de donde está la cámara y sigue girando hacia el mismo lado; si toca volver, frena primero.
+function shot(cat,name){if(!name&&!CI.hist.length&&cat==='quieta')name='arco';const fight=cat==='pelea'||cat==='ko',L=SHOTS[cat],T0=CI.x.t;CI.cat=cat;let best=null,bs=1e9;
+ let base=fig.rotation.y;if(fight){const y=lineYaw();CI.side=abs(wrap(y+HALF-T0))<abs(wrap(y-HALF-T0))?1:-1;base=y+CI.side*HALF}
  for(const sh of L){if(name?sh.n!==name:L.length>2&&CI.last.slice(-2).includes(cat+sh.n))continue;for(const mir of sh.m?[1,-1]:[1]){
-  // variedad, parque despejado y, si no hay corte, que no tenga que cruzar medio mundo
-  const go_=abs(wrap(base+mir*sh.a[0]-CI.x.t)),s=rnd()*3+clutter(sh,mir,base)*3+(cat==='quieta'?go_*.35:go_*1.3)-(sh.n==='vuelta'&&CI.hist.length>1&&!CI.hist.slice(-5).includes('vuelta')?4:0);if(s<bs){bs=s;best=[sh,mir]}}}
- CI.sh=best[0];CI.mir=best[1];CI.base=base;CI.u=0;CI.lock=null;CI.last.push(cat+CI.sh.n);if(CI.last.length>4)CI.last.shift();CI.hist.push(CI.sh.n);if(CI.hist.length>40)CI.hist.shift();
- CI.jump=cut_(CI.sh);CI.ref=null}
-function camGoal(){const{sh,mir,cat}=CI,u=clamp(CI.u/sh.s,0,1),e=u*u*(3-2*u)*.5+u*.5,g=k=>sh[k]?lerp(sh[k][0],sh[k][1],e):0;
- if(cat==='pelea'||cat==='ko')CI.base=near(lineYaw()+CI.side*HALF,CI.base);
- let off=mir*g('a'),t=CI.base+off;if(CI.ref===null)CI.ref=near(t,CI.x.t)-t;t+=CI.ref;
+  const round=sh.n==='vuelta',D=round?mir*2*PI:wrap(base+mir*sh.a[1]-T0),lim=sh.s*.3,d=round?D:clamp(D,-lim,lim);
+  // variedad, parque despejado, no cambiar de sentido y no tener que cruzar medio mundo
+  const c=rnd()*1.5+clutter(sh,T0,T0+d)*4.5+(abs(d)>.12&&CI.dir&&Math.sign(d)!==CI.dir?2.6:0)+(abs(D)-abs(d))*1.6-(round&&CI.hist.length>1&&!CI.hist.slice(-5).includes('vuelta')?4:0);if(c<bs){bs=c;best=[sh,mir,d]}}}
+ const d=best[2];CI.sh=best[0];CI.mir=best[1];CI.base=base;CI.u=0;CI.lock=null;CI.t0=T0;CI.t1=T0+d;if(abs(d)>.12)CI.dir=Math.sign(d);CI.tap=0;if(fight){CI.t0-=base;CI.t1-=base}
+ CI.last.push(cat+CI.sh.n);if(CI.last.length>4)CI.last.shift();CI.hist.push(CI.sh.n);if(CI.hist.length>40)CI.hist.shift()}
+function camGoal(){const{sh,mir,cat}=CI,u=clamp(CI.u/sh.s,0,1),e=u*u*(3-2*u),g=k=>sh[k]?lerp(sh[k][0],sh[k][1],e):0;
+ if(cat==='pelea'||cat==='ko')CI.base+=wrap(lineYaw()+CI.side*HALF-CI.base)*.03;
+ const fight=cat==='pelea'||cat==='ko',off=lerp(CI.t0,CI.t1,e),t=(fight?CI.base:0)+off;
  const f=g('f'),tn=Math.tan(f*PI/360);let H=g('H')*fit(),y=g('y')*fig.scale.x;
  if(cat==='pelea'||cat==='ko'){const hb=hud.getBoundingClientRect().bottom,h=innerHeight-extra()-hb,sp=F.sp||5;   // los dos enteros, entre los marcadores y los botones
   H=max(g('H')*innerHeight/h*.97,2*(sp*abs(cos(off))+(cat==='ko'?5.6:3))/cam.aspect)+2*tn*sp*abs(sin(off));y+=hb/2*H/innerHeight-.3}
  return{t,p:g('p'),l:Math.log(H),y,f,r:mir*g('r')}}
 function director(dt,t){goal=null;const c=camCat();if(!CI.x)camRead();
  CI.u+=dt;const drv=driving(),busyShot=c==='pelea'&&F.rob.x&&!F.rob.x.done;   // no cambia de plano mientras el robot te ataca
- if(!CI.sh||c!==CI.cat||CI.u>CI.sh.s&&!drv&&!busyShot)shot(c);
- else if(tight>.45&&!drv&&CI.cat!=='pelea'&&CI.cat!=='ko'){tight=0;shot(c);CI.jump=true}   // encajonada: corta a un plano con sitio
+ // al pararse o echar a andar no corta el plano a medias; la pelea y las acrobacias sí mandan
+ const now=c!==CI.cat&&(CI.u>3||c==='pelea'||c==='ko'||c==='mueve'||CI.cat==='pelea'||CI.cat==='ko');
+ if(duo&&!F&&!drv&&CI.sh){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z;CI.tap=hypot(x,z)<24&&abs(wrap(CI.x.t-Math.atan2(x,z)))<.35?CI.tap+dt:0}
+ if(!CI.sh||now||CI.u>CI.sh.s&&!drv&&!busyShot||CI.tap>1.3&&CI.u>2)shot(c);
+ else if(tight>2.5&&!drv&&CI.cat!=='pelea'&&CI.cat!=='ko'){tight=0;shot(c)}   // encajonada mucho rato: busca sitio, sin cortar
  const g=camGoal();
  if(drv){if(CI.lock===null)CI.lock=CI.x.t+CI.v.t*.25;g.t=CI.lock}   // mientras la guías, el giro se queda quieto y el rumbo no baila
- else if(CI.lock!==null){CI.lock=null;CI.ref=null;if(c==='anda'||c==='quieta'){CI.base+=wrap(CI.x.t-(CI.base+CI.mir*lerp(CI.sh.a[0],CI.sh.a[1],min(1,CI.u/CI.sh.s))))}g.t=camGoal().t}
- if(drv){// guiándola, el giro solo se mueve para salir de un estorbo
-  const d0=Math.exp(CI.x.l)/(2*Math.tan(CI.x.f*PI/360)),fr=o=>min(1,camFree(CI.lock+o,CI.x.p,CI.x.y,d0)/d0),c0=fr(0);if(c0<.7){const a=max(fr(.35),fr(.7)),b=max(fr(-.35),fr(-.7));CI.dr=abs(a-b)>.1?Math.sign(a-b):CI.dr||1;CI.lock+=CI.dr*dt*.7*(1-c0)}g.t=CI.lock}
- // si el compañero queda justo delante (o ella lo tapa a él), la cámara se abre a un lado
- if(duo&&!F){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,q=hypot(x,z);if(q<24){const h=Math.atan2(x,z);for(const[c,w]of CI.w>.1?[[h,.62],[h+PI,.42]]:[[h,.62]]){const e=wrap(g.t-c);if(abs(e)<w){CI.sd=CI.sd&&abs(e)<.25?CI.sd:e<0?-1:1;const p=CI.sd*w-e;if(drv)CI.lock+=clamp(p,-1,1)*dt*1.2;else g.t+=p}}}}
+ else if(CI.lock!==null){CI.lock=null;CI.t0=CI.x.t;CI.t1=CI.x.t+clamp(CI.v.t*3,-1,1);CI.u=0;g.t=CI.x.t}
+ if(drv){// guiándola, el giro solo se mueve para salir de un estorbo o destapar al compañero, siempre hacia el mismo lado y cogiendo velocidad poco a poco
+  const d0=Math.exp(CI.x.l)/(2*Math.tan(CI.x.f*PI/360)),fr=o=>min(1,camFree(CI.lock+o,CI.x.p,CI.x.y,d0)/d0),c0=fr(0);let v=0;
+  if(c0<.7){if(!CI.dr)CI.dr=max(fr(.35),fr(.7))>=max(fr(-.35),fr(-.7))?1:-1;v=CI.dr*.55*(1-c0)}
+  if(duo){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,e=wrap(CI.lock-Math.atan2(x,z));if(hypot(x,z)<24&&abs(e)<.62){if(!CI.dr)CI.dr=e<0?-1:1;v||=CI.dr*.45}}
+  if(!v)CI.dr=0;CI.dw=(CI.dw||0)+(v-(CI.dw||0))*(1-Math.exp(-dt*1.8));CI.lock+=CI.dw*dt;g.t=CI.lock}
+ else if(CI.sh&&c!=='pelea'&&c!=='ko'){// un árbol se va a cruzar: sigue girando hacia el mismo lado hasta rodearlo
+  const d0=Math.exp(CI.x.l)/(2*Math.tan(CI.x.f*PI/360)),v=dest&&!busy()?spd:0,fr=o=>{let m=1;for(const a of[0,.6,1.2])m=min(m,camFree(CI.x.t+o,CI.x.p,CI.x.y,d0,focus.x+sin(fig.rotation.y)*v*a,focus.z+cos(fig.rotation.y)*v*a,true)/d0);return m};
+  const c0=min(fr(0),fr(.15),fr(-.15));let q=0;if(c0<.8){if(!CI.dr){const A=max(fr(.4),fr(.8)),B=max(fr(-.4),fr(-.8));CI.dr=abs(A-B)>.45?Math.sign(A-B):CI.dir||1}q=CI.dr*.75*ss(.85,.4,c0)}else if(c0>.95)CI.dr=0;
+  CI.dw=(CI.dw||0)+(q-(CI.dw||0))*(1-Math.exp(-dt*2));CI.t0+=CI.dw*dt;CI.t1+=CI.dw*dt;if(q)CI.dir=CI.dr;g.t+=CI.dw*dt}else CI.dw=CI.dr=0;
  const X=CI.x,W=CI.v;
  const jump=CI.jump||!PD;if(CI.jump){CI.jump=false;for(const k of CK){X[k]=g[k];W[k]=0}}
- else{const T=c==='pelea'?.55:c==='mueve'||c==='ko'?.5:.85,w=2/T,q=1/(1+w*dt+.48*(w*dt)**2+.235*(w*dt)**3);
-  for(const k of CK){let e=X[k]-g[k];if(k==='p')e=clamp(e,-.6*T,.6*T);if(k==='t')e=clamp(e,-1.15*T,1.15*T);const G=X[k]-e,m=(W[k]+w*e)*dt;W[k]=(W[k]-w*m)*q;X[k]=G+(e+m)*q}}
+ else{const T0=c==='pelea'?.8:c==='mueve'||c==='ko'?.9:1.3;
+  for(const k of CK){const T=k==='t'?T0*1.3:T0,w=2/T,q=1/(1+w*dt+.48*(w*dt)**2+.235*(w*dt)**3);let e=X[k]-g[k];if(k==='p')e=clamp(e,-.45*T,.45*T);if(k==='t')e=clamp(e,-.7*T,.7*T);const G=X[k]-e,m=(W[k]+w*e)*dt;W[k]=(W[k]-w*m)*q;X[k]=G+(e+m)*q}}
  camPut(dt,jump)}
 let tight=0;   // segundos con la cámara muy encajonada
 // la cámara también ocupa sitio: se aparta de lado de farolas y bancos para no quedarse pegada a ellos
-const apart=c=>{for(const[x,z,r,lo,hi]of occ){if(r>2.5||c.y>hi+2.5||c.y<lo-2.5)continue;const X=c.x-x,Z=c.z-z,l=hypot(X,Z)||.01,k=r+4.5-l;if(k<=0)continue;
- const ux=ctl.target.x-c.x,uz=ctl.target.z-c.z,n=hypot(ux,uz)||1,s=X*uz-Z*ux<0?-1:1,q=k*ss(0,1.5,k);c.x+=(X/l*.4+uz/n*s*.9)*q;c.z+=(Z/l*.4-ux/n*s*.9)*q}};
-function camPut(dt,jump){const X=CI.x,H=Math.exp(X.l),d0=H/(2*Math.tan(X.f*PI/360)),d=camAllow(X.t,X.p,X.y,d0,dt,jump);tight=d<d0*.52?tight+dt:0;setFov(d<d0?min(FOVM,2*Math.atan(H/(2*d))*180/PI):X.f)
- const p=min(X.p,Math.acos(clamp((1.1-X.y)/d,-1,1)));ctl.target.set(focus.x,X.y,focus.z);cam.position.setFromSphericalCoords(d,p,X.t).add(ctl.target);apart(cam.position);cam.lookAt(ctl.target);CI.roll=X.r;cam.rotateZ(X.r)}
+const AO={x:0,z:0,vx:0,vz:0};   // el desvío entra y sale con inercia
+const apart=(c,dt,jump)=>{let ox=0,oz=0;for(const[x,z,r,lo,hi]of occ){if(r>2.5||c.y>hi+2.5||c.y<lo-2.5)continue;const X=c.x-x,Z=c.z-z,l=hypot(X,Z)||.01,k=r+5.5-l;if(k<=0)continue;
+ const ux=ctl.target.x-c.x,uz=ctl.target.z-c.z,n=hypot(ux,uz)||1,s=clamp((X*uz-Z*ux)/n/1.2,-1,1),q=k*ss(0,1.5,k);ox+=(X/l*.5+uz/n*s*.8)*q;oz+=(Z/l*.5-ux/n*s*.8)*q}
+ if(jump){AO.x=ox;AO.z=oz;AO.vx=AO.vz=0}else{const w=2/.8,h=min(dt,.05),q=1/(1+w*h+.48*(w*h)**2+.235*(w*h)**3);for(const[k,v,o]of[['x','vx',ox],['z','vz',oz]]){const e=AO[k]-o,m=(AO[v]+w*e)*h;AO[v]=(AO[v]-w*m)*q;AO[k]=o+(e+m)*q}}c.x+=AO.x;c.z+=AO.z};
+function camPut(dt,jump){const X=CI.x,H=Math.exp(X.l),d0=H/(2*Math.tan(X.f*PI/360)),d=camAllow(X.t,X.p,X.y,d0,dt,jump,min(1,Math.tan(X.f*PI/360)/Math.tan(FOVM*PI/360)));tight=d<d0*.52?tight+dt:0;setFov(d<d0?min(FOVM,2*Math.atan(H/(2*d))*180/PI):X.f)
+ const p=min(X.p,Math.acos(clamp((1.1-X.y)/d,-1,1)));ctl.target.set(focus.x,X.y,focus.z);cam.position.setFromSphericalCoords(d,p,X.t).add(ctl.target);apart(cam.position,dt,jump);cam.lookAt(ctl.target);CI.roll=X.r;cam.rotateZ(X.r)}
 // true si este fotograma lo lleva el director; si has tocado la cámara, espera unos segundos
 function cine(dt,t){if(CI.on&&CI.pause>0){if(!fingers.size)CI.pause-=dt;if(CI.pause<=0||F&&F.st==='entra'){CI.pause=0;CI.x=null;CI.sh=null}}
  if(CI.on&&CI.pause<=0){director(dt,t);return true}
@@ -1270,8 +1285,8 @@ setTimeout(()=>hint?.remove(),11000);   // la ayuda se quita sola
 // la cámara la acompaña
 function follow(dt){const k=1-Math.exp(-dt*7),pl=F&&F.st!=='fuera';_c.copy(pl?_a.set(F.cx??fig.position.x,0,F.cz??fig.position.z):act?_a.setFromMatrixPosition(B.hips.matrixWorld):fig.position);
  // con el compañero cerca, los planos abiertos encuadran a los dos
- let w=0;if(duo&&!pl&&CI.on&&CI.pause<=0&&CI.sh)w=.45*ss(22,13,hypot(MATE.position.x-fig.position.x,MATE.position.z-fig.position.z))*ss(16,22,lerp(CI.sh.H[0],CI.sh.H[1],min(1,CI.u/CI.sh.s)));
- CI.w=(CI.w||0)+(w-(CI.w||0))*(1-Math.exp(-dt*1.6));if(CI.w>.001){_c.x=lerp(_c.x,MATE.position.x,CI.w);_c.z=lerp(_c.z,MATE.position.z,CI.w)}
+ let w=0;if(duo&&!pl&&CI.on&&CI.pause<=0&&CI.sh)w=.42*ss(20,12,hypot(MATE.position.x-fig.position.x,MATE.position.z-fig.position.z))*ss(16,22,lerp(CI.sh.H[0],CI.sh.H[1],min(1,CI.u/CI.sh.s)));
+ CI.w=(CI.w||0)+(w-(CI.w||0))*(1-Math.exp(-dt*.9));if(CI.w>.001){_c.x=lerp(_c.x,MATE.position.x,CI.w);_c.z=lerp(_c.z,MATE.position.z,CI.w)}
  const dx=(_c.x-focus.x)*k,dz=(_c.z-focus.z)*k;focus.x+=dx;focus.z+=dz;ctl.target.x+=dx;ctl.target.z+=dz;cam.position.x+=dx;cam.position.z+=dz;const led=cine(dt);
  return led}
 const invUp=u=>{let c=0;while(c<.8&&ss(0,.8,c)<u)c+=.01;return c};
