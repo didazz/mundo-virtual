@@ -1,0 +1,16 @@
+/* ---------- rival: robot de entrenamiento con el mismo esqueleto, hecho de piezas rígidas ---------- */
+const RB={},rfig=new THREE.Group(),glow=new THREE.MeshBasicMaterial({color:'#ffe14d'}),stars=[];rfig.visible=false;S.add(rfig);
+{for(const n of names){if(/^h\d/.test(n))continue;const b=RB[n]=new THREE.Bone(),p=BD[n][0];b.name=n;b.position.copy(B[n].userData.rest);b.userData.rest=b.position.clone();if(p)RB[p].add(b)}rfig.add(RB.root);
+ const vi=toon('#7d5fd0','#432f85',{gloss:.7}),me=toon('#cbd5de','#7d8a99',{gloss:.8}),da=toon('#444b63','#20243a',{gloss:.4}),gl=toon('#ff9b2e','#b8551a',{gloss:.8}),ik=inkM(.06);
+ const part=(n,g,m,ink=1)=>{const c=BD[n][1];g.translate(-c.x,-c.y,-c.z);g.setAttribute('ao',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1));RB[n].add(new THREE.Mesh(g,m));const s=new THREE.Mesh(thin(g,.2),shMat);s.frustumCulled=false;RB[n].add(s);if(ink){const k=new THREE.Mesh(g,ik);winks.push(k);RB[n].add(k)}};
+ // superelipsoide: entre esfera y caja, con aristas suaves
+ const sq=(x,y,z,a,b,c,e=.45,ry=0)=>{const g=new THREE.SphereGeometry(1,36,24),P=g.attributes.position,N=g.attributes.normal,f=(v,q)=>Math.sign(v)*abs(v)**q;for(let i=0;i<P.count;i++){const u=f(P.getX(i),e),v=f(P.getY(i),e),w=f(P.getZ(i),e),n=V(f(u,2/e-1)/a,f(v,2/e-1)/b,f(w,2/e-1)/c).normalize();P.setXYZ(i,u*a,v*b,w*c);N.setXYZ(i,n.x,n.y,n.z)}return g.rotateY(ry).translate(x,y,z)};
+ const cap=(a,b,r)=>{const d=b.clone().sub(a),l=d.length(),m=a.clone().add(b).multiplyScalar(.5);return new THREE.CapsuleGeometry(r,l,6,16).applyQuaternion(Q().setFromUnitVectors(V(0,1,0),d.normalize())).translate(m.x,m.y,m.z)},ball=(c,r)=>new THREE.SphereGeometry(r,20,14).translate(c.x,c.y,c.z);
+ part('hips',sq(.1,8.95,-.05,1.3,.72,.88),da);part('spine',cap(V(0,9.6,0),V(0,11.3,0),.68),me);for(const y of[10.05,10.6,11.15])part('spine',new THREE.TorusGeometry(.7,.12,8,24).rotateX(PI/2).translate(0,y,0),da);
+ part('chest',sq(0,12.7,.02,1.62,1.42,1.12),vi);part('chest',sq(0,12.75,.98,.62,.62,.28,.9),da);part('chest',sq(0,12.75,1.12,.4,.4,.24,1),glow);
+ part('neck',cap(V(0,13.9,-.12),V(0,14.7,-.05),.4),da);
+ part('head',sq(.04,15.75,.05,1.16,.98,1.05,.5),vi);part('head',sq(.04,15.82,.72,.9,.42,.46,.5),da);for(const s of[-1,1]){part('head',sq(.04+s*.4,15.84,1.13,.2,.23,.1,1),glow,0);part('head',new THREE.CylinderGeometry(.34,.34,.3,18).rotateZ(PI/2).translate(.04+s*1.2,15.75,.05),me)}part('head',cap(V(.04,16.6,0),V(.04,17.3,-.1),.07),me);part('head',ball(V(.04,17.45,-.12),.19),gl);
+ for(const f of['','L']){const m=v=>f?V(-v.x,v.y,v.z):v,s=m(vv(SR)),e=m(vv(ER)),w=m(vv(WR)),h=m(hp(0,.6));part('sh'+f,ball(s,.68),me);part('arm'+f,cap(s,e,.36),da);part('e1'+f,ball(e,.45),me);part('fore'+f,cap(e.clone().lerp(w,.25),e.clone().lerp(w,.85),.46),vi);part('hand'+f,ball(h,.7),gl);part('hand'+f,ball(m(hp(.5,.5)),.3),gl)}
+ for(const k of['R','L']){const[h,n,a,y]=LG[k],F=fw(y);part('hp'+k,ball(h,.62),me);part('thigh'+k,cap(h.clone().lerp(n,.15),h.clone().lerp(n,.85),.52),da);part('kna'+k,ball(n,.54),me);part('shin'+k,cap(n.clone().lerp(a,.2),n.clone().lerp(a,.9),.47),vi);part('foot'+k,sq(a.x+F.x*.4,.52,a.z+F.z*.4,.62,.52,1.12,.55,y),me)}
+ for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(.3),glow);s.scale.set(1,1.5,1);s.visible=false;S.add(s);stars.push(s)}}
+

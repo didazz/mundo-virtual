@@ -5,8 +5,9 @@
   "description": "Mundo virtual 3D de estilo cómic con personajes que actúan",
   "type": "module",
   "scripts": {
+    "montar": "node montar.mjs",
     "ver": "python3 -m http.server 8080",
-    "pruebas": "node pruebas/pruebas.mjs"
+    "pruebas": "node montar.mjs && node pruebas/pruebas.mjs"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

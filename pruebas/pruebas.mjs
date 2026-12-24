@@ -4,10 +4,15 @@
 import {chromium} from 'playwright';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
+import {montar} from '../montar.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const num = s => parseFloat(s);
 const exige = (ok, texto) => { if (!ok) throw new Error(texto); };
+
+// index.html sale de src/: si no coinciden, las pruebas estarían mirando otra cosa
+if (fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8') !== montar()) { console.error('index.html no está al día: npm run montar'); process.exit(2); }
 
 // Todos los personajes hacen lo mismo: estas pruebas se pasan con cada uno de protagonista, sin acompañante.
 const POR_PERSONAJE = {
@@ -53,11 +58,40 @@ const PRUEBAS = {
     for (const cambia of [false, true]) {
       const r = await p.evaluate(c => { if (c) { figura.duo(true); figura.lleva(); } figura.duo(false); return figura.pruebaDuelo(5); }, cambia);
       exige(!r.salto_cm.nan && r.combates.every(c => num(c) < 90), JSON.stringify(r.combates));
-      for (const [k, v] of Object.entries(r.separacion_golpe)) exige(num(v.split('..')[1]) <= 1.7, k + ' ' + v);
+      for (const [k, v] of Object.entries(r.separacion_golpe)) exige(num(v.split('..')[1]) <= .85, k + ' ' + v);
       exige(r.solape_pct <= 2 && r.solape_cm <= 25, `cuerpos metidos ${r.solape_cm} cm (${r.solape_pct} %) ${r.solape_donde}`);
       txt.push(r.combates.map(c => c.split('/')[0]).join(' ') + `, solape ${r.solape_pct} %`);
     }
     return txt.join(' / ');
+  },
+  // los golpes llegan a la piel, un fallo se ve como un fallo y los brazos no se cruzan con los del rival
+  async golpes(p) {
+    const txt = [];
+    for (const cambia of [false, true]) {
+      const r = await p.evaluate(c => {
+        const f = figura, L = []; let T = 50, n = 0, cruces = 0; if (c) { f.duo(true); f.lleva(); } f.duo(false); f.manual = 1;
+        for (let i = 0; i < 6; i++) { f.fig.position.set(i * 17 % 40 - 20, 0, i * 23 % 40 - 20); f.fig.rotation.y = i; for (let k = 0; k < 20; k++) f.tick(T += 1 / 60); f.duel(); const F = f.duelo();
+          for (let k = 1; f.duelo() && k < 6000; k++) { if (i % 2 && k % 45 === 0) f.cmd(k % 90 ? 'def' : ['jab', 'cross', 'hook', 'upper', 'front', 'round', 'volad'][k / 90 % 7]); f.tick(T += 1 / 60);
+            if (f.duelo() && F.st !== 'entra' && F.st !== 'fuera') { n++; if (f.cruce() > .15) cruces++; } } L.push(...F.log); }
+        const g = L.filter(e => e.m === 'golpe').map(e => e.c).sort((a, b) => a - b), nada = L.filter(e => e.m !== 'golpe' && e.m !== 'bloqueo' && !e.dn);
+        return {golpes: g.length, tipico: g[g.length >> 1], peor: g.at(-1), falsos: nada.filter(e => e.c < .1).length, cruces: +(100 * cruces / n).toFixed(1)};
+      }, cambia);
+      exige(r.golpes > 30 && r.tipico < .3 && r.peor <= .85 && !r.falsos && r.cruces <= 1.5, JSON.stringify(r));
+      txt.push(`${r.golpes} golpes a ${(r.tipico * 10).toFixed(0)} cm, brazos cruzados ${r.cruces} %`);
+    }
+    return txt.join(' / ');
+  },
+  // parados juntos conversan por turnos, mirándose, y el compañero no da pasos porque sí
+  async charla(p) {
+    const r = await p.evaluate(() => {
+      const f = figura, V = f.V3, Q = f.fig.quaternion.constructor; let T = 50, n = 0, habla = 0, ella = 0, el = 0, juntos = 0, mira = 0, pasos = 0, antes = null; f.manual = 1; f.setCine(true); f.duo(true);
+      for (let i = 0; i < 4500; i++) { f.tick(T += 1 / 60); if (i < 900) continue; n++; const a = f.AT.sp || 0, b = f.EL.s.AT.sp || 0, P = f.fig.position, H = f.hfig.position;
+        if (antes) pasos += Math.hypot(H.x - antes[0], H.z - antes[1]); antes = [H.x, H.z]; if (a) ella++; if (b) el++; if (a && b) juntos++;
+        if (a || b) { habla++; const d = new V(0, 0, 1).applyQuaternion(f.huesos.head.getWorldQuaternion(new Q())), e = Math.atan2(H.x - P.x, H.z - P.z) - Math.atan2(d.x, d.z); if (Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < .8) mira++; } }
+      return {habla: habla / n, ella, el, juntos, mira: mira / habla, pasos_cm: pasos * 10};
+    });
+    exige(r.habla > .2 && r.ella && r.el && !r.juntos && r.mira > .7 && r.pasos_cm < 150, JSON.stringify(r));
+    return `hablan el ${(100 * r.habla).toFixed(0)} % del tiempo, por turnos; se miran el ${(100 * r.mira).toFixed(0)} %`;
   },
   // la cámara de cine no corta ni cambia de sentido de golpe: ni paseando, ni con acrobacias, ni peleando
   async camara(p) {
@@ -146,7 +180,7 @@ const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe
 let fallos = 0;
 const corre = async n => {
   const movil = n === 'toques';
-  const ctx = await b.newContext(movil ? {viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true} : {viewport: {width: 300, height: 330}, reducedMotion: 'reduce'});
+  const ctx = await b.newContext(movil ? {viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true} : {viewport: {width: 300, height: 330}, reducedMotion: n === 'charla' ? 'no-preference' : 'reduce'});
   const p = await ctx.newPage(), errores = [];
   p.on('pageerror', e => errores.push(e.message));
   // three.js sale de node_modules: las pruebas no necesitan internet

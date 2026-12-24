@@ -10,7 +10,7 @@ Propuesta de partida; se irá ajustando.
 |---|---|---|
 | Guion | un texto con escenas, personajes, diálogos y acciones que el mundo interpreta | por hacer |
 | Personajes | aspecto, voz, gestos y movimientos de cada uno | ella, él y el robot, sin voz |
-| Escenarios | lugares donde pasan las cosas | un parque fijo, con sitio para la cafetería |
+| Escenarios | lugares donde pasan las cosas | un parque fijo con cafetería |
 | Dirección | cámara que elige planos, sigue a quien habla y obedece al guion | elige planos sola; falta lo demás |
 | Diálogos | voz, labios sincronizados y subtítulos | por hacer |
 | Vídeo | grabar la escena en horizontal o en vertical | por hacer |
@@ -36,6 +36,6 @@ ANA (sorpresa): ¿Desde ayer?
 
 ## Pasos
 
-1. **Separar `index.html` en piezas** (personaje, movimientos, mundo, cámara, pelea) sin cambiar lo que hace.
+1. ~~**Separar `index.html` en piezas**~~ (hecho: `src/`).
 2. **Primera escena completa:** dos personajes, un diálogo de unos 30 segundos escrito en un guion y exportado a vídeo.
 3. **Crecer:** más personajes, más escenarios y más acciones.

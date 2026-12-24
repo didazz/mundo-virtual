@@ -4,8 +4,8 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 
 ## Qué funciona ya
 
-- **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa, baila al compás y mira las peleas.
-- **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre y una explanada reservada para la cafetería.
+- **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa por turnos, baila al compás y mira las peleas.
+- **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre y una cafetería con terraza.
 - **Andar y correr** hacia donde tocas, buscando el camino entre los obstáculos.
 - **Movimientos:** saltar, volteretas, mortales, rueda, pino, golpes, patadas, bailar, pirueta y lanzar un beso.
 - **Expresiones y mirada:** sonríe, ríe, guiña, se sorprende, se enfada… y mira a la cámara.
@@ -44,6 +44,7 @@ npm run pruebas -- brazos    # solo una
 
 ## Archivos
 
-- `index.html`: el mundo entero, sin compilar. Modelado, esqueleto, movimientos, pelea, cámara y botones.
+- `src/`: el mundo por piezas (personajes, movimientos, pelea, parque, cámara…), en el orden de su número. **Se edita aquí.**
+- `index.html`: el resultado de unirlas con `npm run montar`. Se abre tal cual, sin servidor.
 - `pruebas/pruebas.mjs`: las comprobaciones automáticas. Las de movimiento se pasan con cada personaje.
 - `docs/IDEA.md`: hacia dónde va el proyecto.

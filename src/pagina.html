@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Figura cómic 3D</title>
+<meta name="claude:search" content="Personaje 3D original estilo cómic que camina libremente por una plaza con árboles, bancos y fuente. Se dirige tocando el suelo, manteniendo el dedo o con las flechas; sonríe, te mira, salta, da volteretas, pelea con un robot, baila, saluda, pasea solo y se cambian la vista, el color de la cazadora, el contorno, la malla y los huesos. Sombreado cel shading con tinta y trama de puntos, hecho por código con Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#28a5b5;--dot:#1c8fa0;--sun:#bfe9e4;--ink:#17131c;--paper:#fffdf6;--red:#d8392f}
+:root[data-theme=dark]{--bg:#12485c;--dot:#0d3a4c;--sun:#3a9aa8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12485c;--dot:#0d3a4c;--sun:#3a9aa8}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--ink);font:600 16px/1.3 Barlow,system-ui,sans-serif;background:
+ radial-gradient(circle at 50% 44%,var(--sun) 0 min(36vh,46vw),var(--ink) calc(min(36vh,46vw) + 1px) calc(min(36vh,46vw) + 4px),transparent calc(min(36vh,46vw) + 5px)),
+ radial-gradient(circle,var(--dot) 0 4px,transparent 4.6px) 0 0/18px 18px,var(--bg)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+h1{position:fixed;left:18px;top:14px;margin:0;z-index:2;font:400 clamp(28px,5vw,44px)/1 Bangers,Impact,sans-serif;background:var(--paper);border:3px solid var(--ink);padding:8px 16px 6px;transform:rotate(-2deg);pointer-events:none}
+#load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2;background:var(--paper);border:3px solid var(--ink);padding:12px 18px}
+#hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 24px),430px);margin:0;z-index:2;background:var(--paper);border:3px solid var(--ink);padding:8px 14px;text-align:center;pointer-events:none}
+nav #faces{overflow-x:auto;max-width:100%;scrollbar-width:none}
+#faces button,#opts button{flex:none}
+#opts{flex-wrap:wrap;justify-content:center}
+nav #acts{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
+#acts::-webkit-scrollbar{display:none}
+#acts button{flex:none;border:3px solid var(--ink);background:#ffd84a}
+#acts button:hover{background:#ffe98f}
+#acts button.on{background:var(--red);color:#fff}
+nav div[hidden],nav #acts[hidden],#hud[hidden]{display:none}
+nav #acts.fight{flex-wrap:wrap;justify-content:center}
+#acts.fight button:first-child{background:#6fd0e6}
+#acts.fight button:last-child{background:var(--paper)}
+#acts.fight button{touch-action:manipulation;user-select:none;-webkit-user-select:none;min-height:50px}
+#acts button.hit,#acts button:active{background:var(--red);color:#fff}
+#hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:flex;gap:12px;z-index:2;pointer-events:none}
+#hud b{flex:1;background:var(--paper);border:3px solid var(--ink);padding:3px 8px 7px}
+#hud em{font-style:normal}
+#hud b:last-child{text-align:right}
+#hud span{display:block;height:14px;border:2px solid var(--ink);background:#5b5560;overflow:hidden}
+#hud i{display:block;height:100%;background:#4cb944;transform-origin:left;transition:transform .2s}
+#hud b:last-child i{background:#ff9b2e;transform-origin:right}
+#who{position:fixed;right:14px;top:14px;z-index:2;border:3px solid var(--ink);background:#6fd0e6}
+#who[hidden]{display:none}
+nav{position:fixed;left:0;right:0;bottom:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
+nav div{display:flex;border:3px solid var(--ink);background:var(--paper)}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
+button+button{border-left:2px solid var(--ink)}
+button:hover{background:#ffe7a8}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#tint button{width:44px;background:var(--c)}
+#tint button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--paper)}
+@media(max-width:900px){#hud{top:64px}}
+@media(max-width:480px){h1{font-size:22px;padding:5px 10px 3px;left:12px;top:10px}button{padding:0 10px;font-size:15px}#views button,#more{padding:0 7px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js"}}</script>
+</head><body>
+<h1>Figura cómic</h1>
+<p id="load" role="status">Preparando la figura…</p>
+<button id="who">Llevar a él</button>
+<canvas id="c" aria-label="Personaje de cómic en 3D en una plaza; toca el suelo para que camine"></canvas>
+<nav>
+<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. En Más están los movimientos y la lucha.</p>
+<div id="acts" hidden role="group" aria-label="Movimientos"></div>
+<div id="views"><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
+<div id="faces" hidden role="group" aria-label="Expresión"></div>
+<div id="opts" hidden><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
+<div id="tint" hidden aria-label="Color de la cazadora"></div>
+</nav>
+<div id="hud" hidden><b><em id="nom">Ella</em><span><i></i></span></b><b><em id="rn">Robot</em><span><i></i></span></b></div>
+<script type="module">
+/* MUNDO */
+</script>
+</body></html>
