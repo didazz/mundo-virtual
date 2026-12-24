@@ -41,7 +41,18 @@ const sentada=(e,k=0)=>{const s=fig.scale.x,hy=(SILLA_Y+.05)/s+.88-9,b=sin(PI*cl
 // pasos laterales: cada pie se queda clavado mientras el otro cruza el aire. lx: hacia qué lado del cuerpo va
 function deLado(a,b,t,lx,v=3.4){const L=hypot(b[0]-a[0],b[1]-a[1]),T=max(.4,L/v+.35),u=clamp(t/T,0,1),k=L*u*u*(3-2*u),S=1.7,q=L?k/L:1,w=ss(0,.2,t)*ss(T,T-.2,t);fig.position.set(lerp(a[0],b[0],q),0,lerp(a[1],b[1],q));
  const pie=f=>{const c=((k/S+f)%1+1)%1;return c<.5?[S/4-c*S,0]:[-S/4+(c-.5)*S,.4*sin((c-.5)*T2)]},r=pie(0),l=pie(.5);mixIn(flat_({...N,Rf:[1.0-lx*r[0],r[1],0],Lf:[1.0+lx*l[0],l[1],.05],...X2('o',[0,.2])}),0,w);return t>=T}
-function sitStep(t,dt){const s=sit,m=s.M,out=s.v;dest&&(fig===LEAD||(dest=null));greet=0;facing=null;s.t+=dt;
+// en una butaca o un banco: se coloca delante, se sienta y apoya las manos en las piernas
+const LIBRE=new Map();
+function sitLibre(t,dt){const s=sit,P=fig.position;greet=0;facing=null;s.t+=dt;const fin=st=>{s.st=st;s.t=0};
+ if(fig===LEAD&&(dest||hold||keys.size)&&s.st==='sentado'&&(!hold||performance.now()-t1>250)){s.ir=dest||null;fin('sube')}dest=null;
+ if(s.st==='entra'){const D=hypot(P.x-s.p[0],P.z-s.p[1]);if(D>.12&&s.t<3)paso(...s.p,dt,.8);else{para(dt);if(gira(s.yaw,dt)&&!wm)fin('baja')}pose(0,0,t,ss(0,1,wm),phase);return}
+ let e=1,w=1;if(s.st==='baja'){e=s.t/.95;w=ss(0,.25,s.t);if(e>=1)fin('sentado')}if(s.st==='sube'){e=1-s.t/.9;w=ss(.9,.65,s.t);if(e<=0){const ir=s.ir,l=s.luego;LIBRE.delete(fig);sit=null;wm=0;if(ir)go(...ir);l?.();pose(0,0,t,0,phase);return}}
+ pose(0,0,t,0,phase);e=clamp(e,0,1);AT.co=AT.bo=0;mixIn(sentada(e),0,w);fig.updateMatrixWorld(true);const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*(Z?6:4)));s.hab=(s.hab||0)+((AT.sp?.6:0)-(s.hab||0))*(1-Math.exp(-dt*5));
+ if(s.mz>.02)for(const f of['','L']){const x=f?.95:-.95,h=f?0:s.hab;mano(f,deAqui(x,5.75+h*(2.6+.5*sin(t*4)),-1.15+.7*h),ABAJO.clone().lerp(V(.6,.6,-.3),h*1.5),ABIERTA,s.mz)}}
+// se sientan los dos en estos sitios; el tercero de la lista vale para el que vaya solo
+function sientate(A){const L=[LEAD,MATE].slice(0,duo?2:1).map((f,i)=>({f,p:A[i].p,a:A[i]})),w=llega(L);cada(i=>{const{f,a}=L[i],s={M:{libre:1,cine:a.cine,G:a.G,s:[]},s:1,yaw:a.yaw,p:a.p,st:'va',t:0,f,c:{b:0,p:0}};dest=null;LIBRE.set(f,s);cita={x:a.p[0],z:a.p[1],yaw:a.yaw,espera:w[i],sit:s}})}
+const alzaos=luego=>{if(sit&&luego)sit.luego=luego;cada(()=>{if(cita?.sit?.M.libre){LIBRE.delete(fig);cita=null;dest=null}if(sit?.M.libre&&sit.st!=='sube'){sit.t=sit.st==='baja'?max(0,.9-sit.t):sit.st==='entra'?.89:0;sit.st='sube'}})};
+function sitStep(t,dt){if(sit.M.libre){sitLibre(t,dt);return}const s=sit,m=s.M,out=s.v;dest&&(fig===LEAD||(dest=null));greet=0;facing=null;s.t+=dt;
  const pt=(d,z=0)=>m.at(m.x+s.s*d,m.z+z),yaw=m.ry-s.s*HALF,quieto=()=>{const p=pt(MESA.D);fig.position.set(p[0],0,p[1]);fig.rotation.y=yaw};
  if(fig===LEAD&&(dest||hold||keys.size)&&['sentado','entra'].includes(s.st)){if(dest){s.ir=dest;dest=null}else if(keys.size)s.ir=null;if(!hold||performance.now()-t1>250)levanta()}
  const fin=(st)=>{s.st=st;s.t=0};let e=1,w=1;
@@ -76,7 +87,7 @@ const GESTO={
  patata:{T:2.5,n:t=>.04*ss(.8,1.1,t)*ss(1.7,1.5,t),f(t,H,s){const c=s.c,r=H.R[0],fz=V(0,0,1).applyAxisAngle(V(0,1,0),fig.rotation.y),g=PLA(-.72,1.5,.1),q=boca().addScaledVector(fz,.62).add(V(0,-.12,0));
   H.R=[tramo(t,[[0,r],[.5,g],[.62,g],[1.15,q],[1.5,q],[2.1,r],[2.5,r]]),V(.7,-.5,-.3),t>.45&&t<1.6?PINZA:ABIERTA];c.pinza=t>.55&&t<1.4;AT.co=t>.7&&t<1.6?1:0;AT.bo=.6*ss(.95,1.15,t)*ss(1.45,1.38,t);if(t>.55&&!s.acc.ya){s.acc.ya=1;c.p--;c.plato.p.quedan(c.p)}if(t>1.4&&!s.acc.b){s.acc.b=1;AT.ch=1}}}};
 const puede={beber:c=>c&&c.vaso&&c.vaso.st==='mesa'&&(c.vaso.nivel??1)>.02,morder:c=>c&&c.plato&&c.plato.st==='mesa'&&c.b<5,patata:c=>c&&c.plato&&c.plato.st==='mesa'&&c.p>0};
-function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:0};return}}if(s.ocio>0||AT.sp||CH.on||SV.habla)return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:0}}else s.ocio=1}
+function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:0};return}}if(s.ocio>0||AT.sp||CH.on||CH.sig||SV.habla)return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:0}}else s.ocio=1}
 
 /* ---------- ir a un sitio concreto ---------- */
 function citaStep(dt){const c=cita,P=fig.position,D=hypot(P.x-c.x,P.z-c.z);if(fig===LEAD&&(hold||keys.size)){cancela();return}
@@ -84,8 +95,8 @@ function citaStep(dt){const c=cita,P=fig.position,D=hypot(P.x-c.x,P.z-c.z);if(fi
  if(D<1.3||c.ahi){dest=null;c.ahi=1;if(facing===null&&abs(wrap(c.yaw-fig.rotation.y))>.3)facing=c.yaw;c.listo=wm<.1&&facing===null;if(c.sit&&(c.listo||wm<.4&&D<1.3)){sit=c.sit;sit.st='entra';sit.t=0;cita=null;held=null}}
  else if(!dest){if(D<3.6&&c.n>1)c.ahi=1;else{c.n=(c.n||0)+1;go(c.x,c.z)}}else{dest[0]=c.x;dest[1]=c.z}}
 const cada=f=>{f(0);if(duo)swap(EL,()=>f(1))},di=(g,txt,s)=>dice(g,g===ELLA?HERB:g===hfig?HB:g===NPC.camarero.G?NPC.camarero.B:NPC.heladera.B,txt,s);
-function cancela(){cada(()=>{if(cita){cita=null;dest=null}});if(SV.st==='van')SV.st='';if(HE_.st)HE_.st='';carta()}
-function solo(){swap(EL,()=>{if(sit){const h=sit.M.s[sit.s>0?1:0];h.v=null;if(sit.c)quita(sit.c);SV.d=SV.d.filter(s=>s!==sit);const p=cafeAt(sit.M.x+sit.s*MESA.E,sit.M.z-LADO);fig.position.set(p[0],0,p[1])}sit=cita=held=null})}
+function cancela(){cada(()=>{if(cita){if(cita.sit)LIBRE.delete(fig);cita=null;dest=null}});if(SV.st==='van')SV.st='';if(HE_.st)HE_.st='';carta()}
+function solo(){swap(EL,()=>{LIBRE.delete(fig);if(sit?.M.libre)fig.position.set(sit.p[0],0,sit.p[1]);else if(sit){const h=sit.M.s[sit.s>0?1:0];h.v=null;if(sit.c)quita(sit.c);SV.d=SV.d.filter(s=>s!==sit);const p=cafeAt(sit.M.x+sit.s*MESA.E,sit.M.z-LADO);fig.position.set(p[0],0,p[1])}sit=cita=held=null})}
 // las acrobacias, el baile y la pelea, fuera del local
 function fuera_(a){if(sit){if(a==='wave'||a==='beso')return true;levanta(()=>fuera_(a)||hazlo(a));return true}if(!dentro||['wave','beso'].includes(a))return false;const p=[13,-13];di(LEAD,'Mejor fuera, que aquí no hay sitio',2.2);SV.luego={a,p};go(...p);return true}
 const hazlo=a=>a==='duelo'?duel():a==='wave'?hello():play(a);
@@ -96,7 +107,7 @@ const SV={st:'',t:0,d:[],habla:0,ped:null},CARTA={cafe:['Café','un café'],zumo
 const nuevo=()=>({beb:null,com:null}),llega=(L,yaw)=>{const e=L.map(l=>hypot(l.f.position.x-l.p[0],l.f.position.z-l.p[1]));return e.map((d,i)=>L.length>1&&(d>e[1-i]||d===e[1-i]&&i)?max(0,1.7-(d-e[1-i])/9):0)};
 function pideCafe(M){if(F||sit||cita)return;if(busy())stopAct();if(SV.st==='recoge')limpia(true);const P=LEAD.position,[a,b]=cafeIn(P.x,P.z);M??=dentro?MESAS.reduce((x,y)=>abs(y.x-a)<abs(x.x-a)?y:x):MESAS[0];SV.M=M;SV.st='van';SV.t=0;SV.d=[];SV.luego=null;HE_.st='';
  const L=[{f:LEAD,s:a<=M.x?-1:1}];if(duo)L.push({f:MATE,s:-L[0].s});for(const l of L)l.p=cafeAt(M.x+l.s*MESA.E,M.z-LADO);const w=llega(L);cada(i=>{const l=L[i],s={M,s:l.s,st:'va',t:0,f:l.f,c:{b:0,p:NPAT}};SV.d.push(s);dest=null;cita={x:l.p[0],z:l.p[1],yaw:CAFE.ry-s.s*HALF,espera:w[i],sit:s}});carta()}
-function levanta(luego){if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;AT.co=AT.bo=0;AT.sp=0;if(sit.st==='entra'||sit.st==='gira'){sit.p0=[fig.position.x,fig.position.z];sit.st='sale';sit.t=0}else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
+function levanta(luego){if(sit?.M.libre){alzaos(luego);return}if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;AT.co=AT.bo=0;AT.sp=0;if(sit.st==='entra'||sit.st==='gira'){sit.p0=[fig.position.x,fig.position.z];sit.st='sale';sit.t=0}else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
 const quita=c=>{for(const k of['vaso','plato'])if(c[k]){S.remove(c[k]);c[k]=null}if(c.fr){S.remove(c.fr);c.fr=null}};
 function limpia(ya){for(const s of SV.d)quita(s.c);SV.d=[];if(ya)SV.st=''}
 // el pedido; sin decir nada en un rato, pide lo de siempre
@@ -106,7 +117,7 @@ const cb_=document.getElementById('carta');let cartaDe='';
 function carta(){let L=[];const c=sit&&sit.c;if(HE_.st==='elige')L=Object.entries(SABOR).map(([k,[n]])=>['s:'+k,n]);
  else if(SV.st==='pide')L=[...Object.entries(CARTA).map(([k,[n]])=>['p:'+k,n,SV.ped&&(SV.ped.beb===k||SV.ped.com===k)?'on':'']),['p:listo','Pedir','ok']];
  else if(sit&&['comen','servido'].includes(SV.st)){L=[['beber','Beber'],['morder','Morder'],['patata','Patata']].filter(([k])=>puede[k](c)).map(([k,n])=>['g:'+k,n]);L.push(['x:otra','Pedir más','no'],['x:adios','Levantarse','no'])}
- else if(sit&&!['aparta','sube','sale'].includes(sit.st))L=[['x:adios','Levantarse','no']];
+ else if(sit&&!sit.M.libre&&!['aparta','sube','sale'].includes(sit.st))L=[['x:adios','Levantarse','no']];
  const h=L.map(([k,n,c=''])=>`<button data-c="${k}" class="${c}">${n}</button>`).join('');if(h===cartaDe&&cb_.hidden===!h)return;cartaDe=h;cb_.innerHTML=h;const o=cb_.hidden;cb_.hidden=!h;if(o!==cb_.hidden||h)size()}
 cb_.onclick=e=>{const c=e.target.dataset.c;if(!c)return;const[a,k]=c.split(':');if(a==='p')encargo(k);else if(a==='s')sabor(k);else if(a==='g'&&sit)sit.quiere=k;else if(k==='adios'){levanta();if(sit)sit.ir=cafeAt(CAFE.puerta-3,19)}else if(k==='otra'){SV.st='llama';SV.t=0;di(LEAD,'¡Camarero!',1.6)}carta()};
 const enMesa=(s,x,y,z)=>{const v=V(x,0,z).applyAxisAngle(V(0,1,0),s.M.ry-s.s*HALF),p=s.M.at(s.M.x+s.s*MESA.D,s.M.z);return v.add(V(p[0],y,p[1]))};
@@ -151,7 +162,7 @@ function camarero(dt,t){const C=NPC.camarero,s=SV.st,va=['viene','sirve','recoge
 // coloca cada cosa: en la bandeja, en la mano o en la mesa
 const _q=new THREE.Quaternion();function pon(o,p,th=0,yaw=0){o.position.copy(p);o.rotation.set(-th,yaw,0,'YXZ')}
 function cosas(dt){const C=NPC.camarero;(C.items||[]).forEach(([d,k],i)=>{const o=d.c[k];if(!o)return;if(o.st==='bandeja'&&C.sb)pon(o,C.sb[i],0,d.M.ry-d.s*HALF);else if(o.st==='mano'&&o.pos)pon(o,o.pos,0,d.M.ry-d.s*HALF)});
- cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit){const c=sit.c,yw=sit.M.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq){const n=v.nivel??1;v.liq.scale.y=max(.02,n);v.liq.visible=n>.03}}
+ cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit&&!sit.M.libre){const c=sit.c,yw=sit.M.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq){const n=v.nivel??1;v.liq.scale.y=max(.02,n);v.liq.visible=n>.03}}
    if(c.plato&&c.plato.st==='mesa'){pon(c.plato,enMesa(sit,PLATO[0],MESA.y,PLATO[1]),0,yw);c.plato.updateMatrixWorld(true);const b=c.plato.b;if(b.mano){const g=agarre('').add(agarre('L')).multiplyScalar(.5).add(V(-sin(y)*(.1+(b.av||0)),-.5,-cos(y)*(.1+(b.av||0))));b.position.copy(c.plato.worldToLocal(g))}else b.position.set(.5,.18,0)}
    if(c.pinza){c.fr??=(()=>{const g=pieza([[caja(.14,1.05,.14,0,0,0),'#ffd257']],{ink:COMI,sh:0});S.add(g);return g})();c.fr.visible=true;c.fr.position.copy(agarre('')).add(V(0,.12,0).addScaledVector(V(sin(y),0,cos(y)),-.35));c.fr.rotation.set(-1.15,y,0,'YXZ')}else if(c.fr)c.fr.visible=false}
   if(held){const g=held.G;pon(g,agarre(''),held.th||0,y)}})}

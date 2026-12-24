@@ -58,7 +58,7 @@ function hitNow(X){const{A,D,a,k}=X;let m=dodging(D)?D.k==='bloqueo'?'bloqueo':X
  if(m)return;setC(D,a.big?'tambaleo':a.hi?'golpeAlto':'golpeCuerpo',.05)}
 function duelStep(dt,t){const{her,rob}=F;F.t+=dt;if(F.stop>0){F.stop-=dt;dt=0}
  if(F.st==='fuera')return;
- if(F.st==='entra'){if(rfig.position.y>0){F.vy+=dt*150;rfig.position.y=max(0,rfig.position.y-F.vy*dt);if(!rfig.position.y){setC(rob,'aterriza',.06);withA(rob,()=>{fig.updateMatrixWorld(true);sfx('footR','¡CLONC!')})}}else if(idle(rob)){F.st='pelea';F.t=0}}
+ if(F.st==='entra'){if(F.amigo){if(F.t>.7){F.st='pelea';F.t=0}}else if(rob.fig.position.y>0){F.vy+=dt*150;rob.fig.position.y=max(0,rob.fig.position.y-F.vy*dt);if(!rob.fig.position.y){setC(rob,'aterriza',.06);withA(rob,()=>{fig.updateMatrixWorld(true);sfx('footR','¡CLONC!')})}}else if(idle(rob)){F.st='pelea';F.t=0}}
  const auto=!F.man_;
  if(F.st==='pelea'){const lose=her.hp<=0?her:rob.hp<=0?rob:null;
   if(lose){F.q=null;if(lose.k==='suelo'){her.x=rob.x=null;if(lose===rob&&F.man_)LV++;F.st='ko';F.t=0;setC(other(lose),'gana',.2);withA(lose,()=>sfx('chest','¡K.O.!'))}}
@@ -76,7 +76,7 @@ function duelStep(dt,t){const{her,rob}=F;F.t+=dt;if(F.stop>0){F.stop-=dt;dt=0}
   if(X.done&&(idle(A)||A.k!==X.k)&&A.x===X)A.x=null}
  if(F.st==='ko'&&F.t>3.4){if(her.k==='suelo'&&her.C)setC(her,'arriba',.1);if(her.k!=='arriba'||idle(her)){endDuel();return}}
  // distancia y giro: quien va a atacar se coloca; el otro mantiene el sitio
- const dx=rfig.position.x-her.fig.position.x,dz=rfig.position.z-her.fig.position.z,d=hypot(dx,dz)||.01,on=F.st==='pelea';
+ const dx=rob.fig.position.x-her.fig.position.x,dz=rob.fig.position.z-her.fig.position.z,d=hypot(dx,dz)||.01,on=F.st==='pelea';
  for(const A of[her,rob]){const Y=A.x,s=A===her?1:-1,at=Y&&!Y.done,y0=Math.atan2(dx*s,dz*s);let v=0;
   if(at&&A===rob&&her.x&&her.x.go&&!her.x.done)A.v=0;   // si atacan a la vez, solo se desplaza ella
   else if(at){const e=Y.go?reach(Y):dist(A,Y.D)-Y.a.D;if(Y.go){const rem=max((Y.a.tc-A.ct)/(A.rate||1),dt||.001);v=clamp(e/rem,-30,30)}else v=clamp(e*4,-9,9);A.v=v}
@@ -93,5 +93,5 @@ function duelStep(dt,t){const{her,rob}=F;F.t+=dt;if(F.stop>0){F.stop-=dt;dt=0}
  const L=[her,rob].find(A=>(A.k==='suelo')&&A.C);stars.forEach((s,i)=>{s.visible=!!L;if(L){const p=withA(L,()=>{fig.updateMatrixWorld(true);return V(0,0,0).setFromMatrixPosition(B.head.matrixWorld)}),a=t*3+i*PI/2;s.position.set(p.x+cos(a)*1.9,2.6+.25*sin(t*5+i),p.z+sin(a)*1.9);s.rotation.y=a}})}
 const k_=X=>X.k;
 // tras el combate el robot se esfuma
-function duelOut(dt){F.t+=dt;const k=1-ss(.05,.4,F.t);rfig.scale.setScalar(max(k,.001));rfig.rotation.y+=dt*14;if(k<=0){rfig.visible=false;rfig.scale.setScalar(1);F=null;wanderT=0}}
+function duelOut(dt){if(F.amigo){F=null;wanderT=0;return}F.t+=dt;const k=1-ss(.05,.4,F.t);rfig.scale.setScalar(max(k,.001));rfig.rotation.y+=dt*14;if(k<=0){rfig.visible=false;rfig.scale.setScalar(1);F=null;wanderT=0}}
 

@@ -11,10 +11,10 @@ cv.addEventListener('pointerdown',e=>{fingers.add(e.pointerId);const p={x:e.clie
  ctl.touches.ONE=ctl.mouseButtons.LEFT=null;
  if(onHer&&!F){hello();return}
  if(!steerIt){ctl.touches.ONE=THREE.TOUCH.ROTATE;ctl.mouseButtons.LEFT=THREE.MOUSE.ROTATE;return}   // en el cielo, el dedo gira la cámara
- hold=p;t1=e.timeStamp;if(act?.C.loop)stopAct();if(opt.walk)toggle('walk',false);hint?.remove()},{capture:true});
+ hold=p;t1=e.timeStamp;mando();if(act?.C.loop)stopAct();if(opt.walk)toggle('walk',false);hint?.remove()},{capture:true});
 addEventListener('pointermove',e=>{if(hold&&e.pointerId===hold.id){hold.x=e.clientX;hold.y=e.clientY}});
 const up_=e=>{fingers.delete(e.pointerId);if(hold&&e.pointerId===hold.id){const tap=e.timeStamp-t1<350&&e.type==='pointerup';if(tap){const s=spot(hold);if(s[2]&&tocaLocal(s[0],s[1]))dest=null;else aim()}else dest=null;hold=null}};
 addEventListener('pointerup',up_);addEventListener('pointercancel',up_);cv.addEventListener('contextmenu',e=>e.preventDefault());
 const KY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'},kk=e=>KY[e.key.length>1?e.key:e.key.toLowerCase()];
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Shift')keys.has('u')||keys.has('d')||keys.has('l')||keys.has('r')?keys.add('run'):0;if(e.key===' '&&(F||e.target===document.body)){e.preventDefault();F?cmd('def'):play('salto')}if(F&&e.key>='1'&&e.key<='7'){cmd(Object.keys(ATK)[e.key-1]);return}const k=kk(e);if(k&&!e.ctrlKey&&!e.metaKey){keys.add(k);if(opt.walk)toggle('walk',false);hint?.remove();e.preventDefault()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Shift')keys.has('u')||keys.has('d')||keys.has('l')||keys.has('r')?keys.add('run'):0;if(e.key===' '&&(F||e.target===document.body)){e.preventDefault();F?cmd('def'):play('salto')}if(F&&e.key>='1'&&e.key<='7'){cmd(Object.keys(ATK)[e.key-1]);return}const k=kk(e);if(k&&!e.ctrlKey&&!e.metaKey){mando();keys.add(k);if(opt.walk)toggle('walk',false);hint?.remove();e.preventDefault()}});
 addEventListener('keyup',e=>{if(e.key==='Shift')keys.delete('run');const k=kk(e);if(k&&keys.delete(k)&&![...keys].some(q=>q!=='run')){keys.clear();dest=null}});addEventListener('blur',()=>{keys.clear();hold=null;fingers.clear()});

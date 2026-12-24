@@ -77,5 +77,5 @@ const TEMAS={parque:[
  ['L:Cuidado, que se derrite.','E:Tranquilo, no le va a dar tiempo. >risa']]};
 // todo lo que se puede llegar a decir solo, para grabarlo (herramientas/voces.py)
 const FIJAS={ambos:['¡Camarero!','Mejor fuera, que aquí no hay sitio'],camarero:['¡Hola! ¿Qué os pongo?','¿Algo más?','¡Marchando!','¡Que aproveche!'],heladera:['¡Hola! ¿De qué sabor?','¡A disfrutarlos!']};
-function todas(){const L=[],amb=t=>L.push('ella|'+t,'el|'+t);for(const l of Object.values(TEMAS).flat(2))L.push((l[0]==='E'?'ella|':'el|')+l.slice(2).replace(/ >\w+$/,''));FIJAS.ambos.forEach(amb);for(const q of['camarero','heladera'])for(const t of FIJAS[q])L.push(q+'|'+t);
+function todas(){const L=[],amb=t=>L.push('ella|'+t,'el|'+t);for(const l of Object.values(TEMAS).flat(2).map(renglon))L.push((l.q==='E'?'ella|':'el|')+l.txt);FIJAS.ambos.forEach(amb);[...Object.values(PROPONE).flat(),...ACEPTA,...NIEGA,...CEDE,...Object.values(DICHOS).flat()].forEach(amb);for(const q of['camarero','heladera'])for(const t of FIJAS[q])L.push(q+'|'+t);
  for(const s of Object.values(SABOR))amb('¡De '+s[0].toLowerCase()+'!');for(const beb of['cafe','zumo','refresco',null])for(const com of['burger',null])if(beb||com){const t=frase({beb,com});amb(t[0].toUpperCase()+t.slice(1)+', por favor');amb('Para mí, '+t)}return[...new Set(L)]}

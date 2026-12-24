@@ -14,6 +14,20 @@ const exige = (ok, texto) => { if (!ok) throw new Error(texto); };
 // index.html sale de src/: si no coinciden, las pruebas estarían mirando otra cosa
 if (fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8') !== montar()) { console.error('index.html no está al día: npm run montar'); process.exit(2); }
 
+// corre unos planes a cámara rápida y mide que acaben, que hablen y que nadie atraviese nada
+async function planes(p, L) {
+  const r = await p.evaluate(L => {
+    const f = figura, R = []; let T = 50, k = 0; f.manual = 1; f.setCine(true); f.VIDA.auto = false; const W = [{B: f.huesos, fig: f.fig}, {B: f.conEl(() => f.huesos), fig: f.hfig}];
+    for (const [q, o] of L) { const t0 = T, n0 = f.VIDA.log.length, frases = new Set(); let dentro = 0, cual = '', pisan = 0, nan = 0, salto = 0, pv = null; f.encola([[q, o]]); let fin = false;
+      while (T - t0 < 240 && !fin) { f.tick(T += 1 / 60); k++; for (const d of f.DICE) if (d.on && !d.visto) { d.visto = 1; frases.add(d.txt); } const F = f.duelo(), P = W.map(w => new f.V3().setFromMatrixPosition(w.B.hips.matrixWorld)); if (P.some(v => !isFinite(v.x))) nan++; if (pv && !F) P.forEach((v, i) => { salto = Math.max(salto, v.distanceTo(pv[i])); }); pv = P;
+        if (k % 9 === 0) { for (const w of W) for (const [h, c, G] of f.invade(w, .3)) if (!(/hips|thigh/.test(c) && /silla|butaca|banco/.test(G)) && h * 10 > dentro) { dentro = +(h * 10).toFixed(1); cual = [c, G, (T - t0).toFixed(1), f.sit?.st].join(' '); } if (!F) { const s = f.solapan(...W); const h = Array.isArray(s) ? s[0] : s; if (h * 10 > pisan) pisan = +(h * 10).toFixed(1); } }
+        fin = !f.VIDA.plan && !f.VIDA.cola.length; }
+      R.push({q, seg: Math.round(T - t0), fin, frases: frases.size, dentro, cual, pisan, nan, salto_cm: Math.round(salto * 10), log: f.VIDA.log.length - n0, suelto: !f.sit && !f.held && !f.duelo() && f.FILM.t < 0}); }
+    return R; }, L);
+  for (const v of r) exige(v.fin && v.suelto && !v.nan && v.frases >= 2 && v.dentro < 5 && v.pisan < 8 && v.salto_cm < 45 && v.log > 0, JSON.stringify(v));
+  return r.map(v => `${v.q} ${v.seg} s`).join(', ');
+}
+
 // Todos los personajes hacen lo mismo: estas pruebas se pasan con cada uno de protagonista, sin acompañante.
 const POR_PERSONAJE = {
   // andar: llega a todos los destinos rodeando los obstáculos
@@ -96,7 +110,7 @@ const PRUEBAS = {
   // la boca sigue a la frase, hablan de uno en uno y los labios esperan a que suene la voz
   async voz(p) {
     const r = await p.evaluate(async () => {
-      const f = figura, L = Object.values(f.TEMAS).flat(2).map(l => l.match(/^(.):(.*?)(?: >(\w+))?$/)), mal = [], ritmo = [];
+      const f = figura, L = Object.values(f.TEMAS).flat(2).map(f.renglon).map(l => [0, l.q, l.txt, l.re]), mal = [], ritmo = [];
       for (const l of L) { if (!l || !'EL'.includes(l[1])) { mal.push('formato'); continue; } const v = f.visemas(l[2]), n = l[2].replace(/[^a-záéíóúüñ]/gi, '').length / v.dur; ritmo.push(n);
         let t = 0; for (const e of v.ev) { if (!(e[1] > e[0]) || Math.abs(e[0] - t) > 1e-6) mal.push(l[2]); t = e[1]; } if (n < 8 || n > 17) mal.push(n.toFixed(1) + ' letras/s: ' + l[2]); }
       // las consonantes de labios cierran la boca y las vocales la abren
@@ -245,27 +259,83 @@ const PRUEBAS = {
     return `ojo cerrado ${(n / 60).toFixed(2)} s`;
   },
   // la página tal cual, en tiempo real y con toques de móvil
+  // cada plan se cumple entero, hablando y sin atravesar nada
+  async 'planes-a'(p) { return planes(p, [['cine', {peli: 'monstruo'}], ['baile', {}], ['banco', {}], ['ir', {l: 'fuente'}]]); },
+  async 'planes-b'(p) { return planes(p, [['robot', {}], ['pelea', {}], ['discutir', {}], ['acro', {}], ['paseo', {}]]); },
+  async 'planes-c'(p) { return planes(p, [['cafe', {pide: ['zumo', 'burger']}], ['helado', {sabor: 'menta'}]]); },
+  // entiende frases normales, en orden, y no se cree lo que se niega
+  async ordenes(p) {
+    const C = {'que vayan al cine a ver la de miedo y luego a bailar': 'cine:monstruo baile', 'que se peleen': 'pelea', 'pelead contra el robot': 'robot', 'id a cenar una hamburguesa y después al cine, pero que no bailen': 'cafe:burger cine', 'un helado de chocolate y un paseo': 'helado:choco paseo',
+      'discutid un rato': 'discutir', 'que hagan las paces': 'paces', 'sentaos en un banco': 'banco', 'id andando hacia la heladería': 'ir:helado', 'id a la fuente': 'ir:fuente', 'haz un mortal hacia atrás': 'acro:atras', 'parad': 'para', 'haced lo que queráis': 'libre', 'que ella le diga que se muda a Marte': '-', 'tomad un café': 'cafe:cafe'};
+    const r = await p.evaluate(L => L.map(t => (figura.entiende(t) || [['-', {}]]).map(([k, o]) => [k, ...Object.values(o).flat()].join(':')).join(' ')), Object.keys(C));
+    Object.entries(C).forEach(([t, q], i) => exige(r[i] === q, `«${t}» → ${r[i]}, y era ${q}`));
+    // lo que llega de Claude se limpia: solo texto y caras que existen
+    const l = await p.evaluate(() => figura.lineas([{quien: 'el', texto: ' Hola ', cara: 'constructor', oye: 'risa'}, {quien: 'x', texto: 'Qué tal', cara: 'enfado'}, {texto: 5}, null]));
+    exige(l.length === 2 && l[0].q === 'L' && l[0].txt === 'Hola' && !l[0].ca && l[0].re === 'risa' && l[1].ca === 'enfado', JSON.stringify(l));
+    return `${r.length} frases`;
+  },
+  // Claude, simulado: pone los planes y las palabras; si falla, siguen con lo suyo
+  async improvisa(p) {
+    const r = await p.evaluate(async () => {
+      const f = figura, G = f.GUION, dichas = new Set(); let T = 50; f.manual = 1; f.setCine(true); f.VIDA.auto = false; const o = {pedido: 0};
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); for (const d of f.DICE) if (d.on) dichas.add(d.txt); if (fin && fin()) return true; } return !fin; };
+      G.fn = {json: async t => { o.pedido++; o.ctx = t.includes('Marte'); return {resumen: 'Ella se muda.', planes: [{plan: 'hablar', lineas: [{quien: 'ella', texto: 'Me mudo a Marte.', cara: 'triste', oye: 'sorpresa'}, {quien: 'el', texto: '<b>¿Con quién?</b>', cara: 'enfado', oye: 'risa'}]}, {plan: 'constructor'}]}; }}; G.on = true;
+      await f.ordena('que ella le diga que se muda a Marte'); o.acaba = corre(40, () => !f.VIDA.plan && !f.VIDA.cola.length); o.dice = dichas.has('Me mudo a Marte.') && dichas.has('<b>¿Con quién?</b>'); o.html = !!document.querySelector('.dice b');
+      G.fn = {json: async () => { throw {code: 'rate_limited'}; }}; await f.ordena('que ella le cuente un secreto larguísimo a él ahora mismo'); o.espera = !G.puede(); await f.ordena('id a la fuente'); o.sigue = corre(60, () => f.VIDA.plan?.k === 'ir'); corre(60, () => !f.VIDA.plan); G.hasta = 0;
+      G.fn = {json: async () => { throw {code: 'not_granted'}; }}; await f.ordena('cuéntale otro secreto distinto y muy largo a ella sin que se entere nadie'); o.escondido = document.getElementById('claude').hidden; return o;
+    });
+    exige(r.pedido === 1 && r.ctx && r.acaba && r.dice && !r.html && r.espera && r.sigue && r.escondido, JSON.stringify(r));
+    return 'planes y diálogo de fuera, límites y permiso negado';
+  },
+  // sin decirles nada: eligen, se ponen de acuerdo, varían y se acuerdan
+  async autonomia(p) {
+    const r = await p.evaluate(() => {
+      const f = figura; let T = 50, quietos = 0, racha = 0, k = 0, nan = 0; const L = [], frases = new Set(); f.manual = 1; f.VIDA.prueba = 1; f.VIDA.auto = true; f.setCine(true); let pv = null;
+      for (let i = 0; i < 60 * 900 && L.filter(x => x !== 'acuerdo').length < 7; i++) { f.tick(T += 1 / 60); k++; const q = f.VIDA.plan; if (q !== pv) { pv = q; if (q) L.push(q.k); } for (const d of f.DICE) if (d.on) frases.add(d.txt); racha = q ? 0 : racha + 1 / 60; quietos = Math.max(quietos, racha); if (!isFinite(f.fig.position.x + f.hfig.position.x)) nan++; }
+      return {L, quietos: Math.round(quietos), min: +(k / 3600).toFixed(1), frases: frases.size, mem: f.VIDA.mem.length, guardado: !!localStorage.getItem('vida'), log: f.VIDA.log, nan};
+    });
+    const L = r.L.filter(x => x !== 'acuerdo');
+    exige(!r.nan && L.length >= 6 && new Set(L).size >= 4 && r.quietos < 25 && r.frases > 15 && r.mem > 2 && r.guardado && !L.some((x, i) => i && x === L[i - 1]), JSON.stringify(r));
+    return `${L.join(', ')} en ${r.min} min; ${r.frases} frases distintas`;
+  },
+  // el mapa: se señala un sitio y van; el mando los lleva y la cámara se pone detrás
+  async mapa(p) {
+    await p.evaluate(() => { document.getElementById('mini').click(); }); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => {
+      const f = figura, o = {}, $ = k => document.getElementById(k); let T = 50; f.manual = 1; f.setCine(true); f.VIDA.auto = false; const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); if (fin && fin()) return true; } return !fin; }; corre(.5);
+      const toca = (x, z) => { const b = $('plano').getBoundingClientRect(); $('plano').dispatchEvent(new MouseEvent('click', {clientX: b.left + (x / 104 + 1) * b.width / 2, clientY: b.top + (z / 104 + 1) * b.height / 2, bubbles: true})); };
+      o.lugares = f.LUGARES.map(l => { toca(l.x, l.z); return $('sitio').textContent === l.n; }).every(Boolean); toca(f.LUGARES[2].x, f.LUGARES[2].z); o.haz = !$('haz').hidden && $('haz').textContent; $('ve').click(); o.cierra = $('mapa').hidden; const a = f.LUGARES[2].a; corre(60, () => !f.VIDA.plan && !f.VIDA.cola.length); o.lejos = Math.hypot(f.fig.position.x - a[0], f.fig.position.z - a[1]);
+      $('mini').click(); toca(-20, 20); $('ve').click(); corre(60, () => !f.VIDA.plan && !f.VIDA.cola.length); o.punto = Math.hypot(f.fig.position.x + 20, f.fig.position.z - 20);
+      const b = $('palo').getBoundingClientRect(), ev = (t, x, y) => $('palo').dispatchEvent(new PointerEvent(t, {pointerId: 1, clientX: b.left + b.width * x, clientY: b.top + b.height * y, bubbles: true})); $('palo').setPointerCapture = () => {}; f.ir(0, 5); corre(8);
+      const p0 = f.fig.position.clone(), c = Math.atan2(f.ctl.target.x - f.cam.position.x, f.ctl.target.z - f.cam.position.z); ev('pointerdown', .5, .5); ev('pointermove', .5, .15); corre(1.5); const d = Math.atan2(f.fig.position.x - p0.x, f.fig.position.z - p0.z); o.rumbo = Math.abs(Math.atan2(Math.sin(d - c), Math.cos(d - c)));
+      ev('pointermove', .95, .5); corre(1); ev('pointermove', .5, .2); corre(5); o.detras = Math.abs(Math.atan2(Math.sin(f.fig.rotation.y - Math.atan2(f.ctl.target.x - f.cam.position.x, f.ctl.target.z - f.cam.position.z)), Math.cos(f.fig.rotation.y - Math.atan2(f.ctl.target.x - f.cam.position.x, f.ctl.target.z - f.cam.position.z)))); ev('pointerup', .5, .2); const q = f.fig.position.clone(); corre(2); o.frena = f.fig.position.distanceTo(q); return o;
+    });
+    exige(r.lugares && r.haz === 'Tomar un helado' && r.cierra && r.lejos < 5 && r.punto < 5 && r.rumbo < .5 && r.detras < .5 && r.frena < 4, JSON.stringify(r));
+    return `señala, va y se guía (rumbo a ${(r.rumbo * 57).toFixed(0)}°, cámara a ${(r.detras * 57).toFixed(0)}° de su espalda)`;
+  },
   async toques(p) {
     const estado = () => p.evaluate(() => ({on: figura.CI.on, plano: figura.CI.sh?.n, veces: figura.CI.hist.length, st: figura.duelo()?.st, x: figura.fig.position.x, z: figura.fig.position.z, cara: figura.gesto()}));
     // espera al estado, no al reloj: sin tarjeta gráfica el mundo va más lento
     const hasta = (f, texto) => p.waitForFunction(f, null, {timeout: 20000}).catch(() => { throw new Error(texto); });
     await hasta(() => figura.CI.sh, 'la cámara de cine no arranca');
+    await p.evaluate(() => { figura.VIDA.auto = false; });
     const a = await estado(); exige(a.on && a.plano, 'la cámara de cine no arranca');
-    await p.touchscreen.tap(330, 120); await p.waitForTimeout(500);
+    await p.touchscreen.tap(215, 45); await p.waitForTimeout(500);
     exige((await estado()).veces > a.veces, 'tocar el cielo no cambia de plano');
-    await p.tap('[data-v=face]'); await p.tap('[data-e=risa]'); await p.waitForTimeout(700);
+    exige(!await p.isVisible('#acts') && !await p.isVisible('#views'), 'los controles sueltos ocupan pantalla');
+    await p.tap('#more'); await p.tap('[data-v=face]'); await p.tap('[data-e=risa]'); await p.waitForTimeout(700);
     const c = await estado(); exige(!c.on && c.cara === 'risa', 'Cara no fija la cámara o no ríe');
-    await p.tap('[data-e=auto]'); await p.tap('[data-v=front]'); await p.waitForTimeout(2500);
+    await p.tap('[data-e=auto]'); await p.tap('[data-v=front]'); await p.tap('#more'); await p.waitForTimeout(2500);
     await p.touchscreen.tap(300, 520);
     await p.waitForFunction(c => Math.hypot(figura.fig.position.x - c.x, figura.fig.position.z - c.z) > 0.5, c, {timeout: 20000}).catch(() => { throw new Error('no va al suelo tocado'); });
     await p.tap('#who'); exige(await p.evaluate(() => figura.quien()) === 'Él', 'el botón no cambia de personaje');
-    exige(!await p.isVisible('#acts'), 'los movimientos ocupan pantalla');
-    await p.tap('#cine'); await p.tap('#more'); await p.tap('[data-a=beso]'); await hasta(() => figura.gesto() === 'beso', 'no lanza el beso'); await hasta(() => !figura.actual(), 'el beso no acaba');
-    await p.tap('[data-a=duelo]');
-    await hasta(() => figura.duelo()?.st === 'pelea', 'no empieza la pelea');
+    await p.tap('#more'); await p.tap('#cine'); await p.tap('[data-a=beso]'); await hasta(() => figura.gesto() === 'beso', 'no lanza el beso'); await hasta(() => !figura.actual(), 'el beso no acaba'); await p.tap('#more');
+    await p.tap('[data-p=cine]'); await hasta(() => figura.VIDA.plan?.k === 'cine', 'el botón no los manda al cine'); await p.tap('#cortar'); await hasta(() => !figura.VIDA.plan, 'no se puede parar el plan');
+    await p.fill('#manda', 'pelead contra el robot'); await p.press('#manda', 'Enter');
+    await p.waitForFunction(() => figura.duelo()?.st === 'pelea', null, {timeout: 45000}).catch(() => { throw new Error('no empieza la pelea'); });
     await p.tap('[data-f=fin]'); await hasta(() => !figura.duelo(), 'Terminar no acaba la pelea');
-    exige(!await p.isVisible('#acts'), 'los botones de pelea no se van');
-    return 'cámara, expresiones, andar, cambio de personaje, beso y pelea';
+    exige(!await p.isVisible('#acts') && await p.isVisible('#ideas') && await p.isVisible('#mini'), 'los botones no vuelven a su sitio');
+    return 'cámara, expresiones, andar, cambio de personaje, planes y pelea';
   },
 };
 

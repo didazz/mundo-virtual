@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<title>Figura cómic 3D</title>
-<meta name="claude:search" content="Mundo virtual 3D de estilo cómic con una pareja de personajes originales en un parque con fuente, cafetería y heladería. Conversan en español con voz y labios sincronizados, dicen lo que escribes, pasean, bailan, pelean con un robot y piden comida y helados. Se dirigen tocando el suelo o con las flechas y la cámara va sola, como en el cine. Dibujado con tinta y trama de puntos, hecho por código con Three.js.">
+<title>Mundo virtual</title>
+<meta name="claude:search" content="Mundo virtual 3D de estilo cómic con una pareja de personajes originales en un parque con cafetería, heladería, cine y pista de baile. Les dices qué hacer (id al cine, bailad, peleaos) o los dejas a su aire: tienen ganas, memoria y conversación propia. Conversan en español con voz y labios sincronizados, dicen lo que escribes, pasean, bailan, pelean con un robot y piden comida y helados. Se dirigen con botones, por escrito, con un mapa, un mando o tocando el suelo y la cámara va sola, como en el cine. Dibujado con tinta y trama de puntos, hecho por código con Three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -17,16 +17,38 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 canvas:active{cursor:grabbing}
 h1{position:fixed;left:18px;top:14px;margin:0;z-index:2;font:400 clamp(28px,5vw,44px)/1 Bangers,Impact,sans-serif;background:var(--paper);border:3px solid var(--ink);padding:8px 16px 6px;transform:rotate(-2deg);pointer-events:none}
 #load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2;background:var(--paper);border:3px solid var(--ink);padding:12px 18px}
-#hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 24px),430px);margin:0;z-index:2;background:var(--paper);border:3px solid var(--ink);padding:8px 14px;text-align:center;pointer-events:none}
+#hint{position:absolute;left:50%;bottom:calc(100% + 132px);transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 24px),430px);margin:0;z-index:2;background:var(--paper);border:3px solid var(--ink);padding:8px 14px;text-align:center;pointer-events:none}
 nav #faces{overflow-x:auto;max-width:100%;scrollbar-width:none}
 #faces button,#opts button{flex:none}
 #opts{flex-wrap:wrap;justify-content:center}
-nav #acts,nav #carta{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
-#acts::-webkit-scrollbar,#carta::-webkit-scrollbar{display:none}
-#acts button,#carta button{flex:none;border:3px solid var(--ink);background:#ffd84a}
-#acts button:hover,#carta button:hover{background:#ffe98f}
-#acts button.on,#carta button.on{background:var(--red);color:#fff}
-nav div[hidden],nav #acts[hidden],nav #carta[hidden],#hud[hidden]{display:none}
+nav #acts,nav #carta,nav #ideas{display:flex;gap:8px;border:0;background:none;overflow-x:auto;max-width:100%;flex:0 1 auto;padding:2px;scrollbar-width:none}
+#acts::-webkit-scrollbar,#carta::-webkit-scrollbar,#ideas::-webkit-scrollbar{display:none}
+#acts button,#carta button,#ideas button{flex:none;border:3px solid var(--ink);background:#ffd84a}
+#acts button:hover,#carta button:hover,#ideas button:hover{background:#ffe98f}
+#acts button.on,#carta button.on,#ideas button.on{background:var(--red);color:#fff}
+nav div[hidden],nav #acts[hidden],nav #carta[hidden],nav #ideas[hidden],#hud[hidden],form[hidden],#ahora[hidden],#historia[hidden]{display:none}
+nav #ideas{flex-basis:100%;justify-content:safe center}
+#ahora{position:fixed;left:14px;top:72px;z-index:2;max-width:min(300px,calc(100% - 150px));background:#ffe98f;border:3px solid var(--ink)}
+#ahora>div:first-child{display:flex}
+#cuenta{flex:1;text-align:left;padding:6px 10px;min-height:0;line-height:1.2}
+#cortar{flex:none;width:44px;padding:0}
+#luego{margin:0;padding:0 10px 6px;font-size:14px}
+#luego:empty{display:none}
+#historia{max-height:34vh;overflow-y:auto;border-top:2px solid var(--ink);padding:8px 10px;background:var(--paper);font-size:14px}
+#mini,#palo{position:fixed;bottom:calc(var(--nav,110px) + 24px);z-index:2;width:98px;height:98px;padding:0;border:3px solid var(--ink);border-radius:50%;overflow:hidden}
+#mini{right:12px;background:#8fcf6a}
+#mini canvas{position:static;width:92px;height:92px;cursor:pointer}
+#palo{left:12px;background:rgba(255,250,240,.55);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#palo i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:#ffd84a;border:3px solid var(--ink);pointer-events:none}
+#mini[hidden],#palo[hidden],#mapa[hidden],#irA[hidden],#haz[hidden]{display:none}
+#mapa{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(94vw,76vh,680px);background:var(--paper);border:3px solid var(--ink)}
+#mapa canvas{position:static;width:100%;height:auto;aspect-ratio:1;cursor:pointer;border-bottom:3px solid var(--ink)}
+#mapa header{display:flex;align-items:center;border-bottom:3px solid var(--ink)}
+#sitio{flex:1;margin:0;padding:8px 12px;font-size:18px}
+#mapa header button{border-left:2px solid var(--ink)}
+#irA{display:flex;gap:8px;padding:8px}
+#irA button{flex:1;border:3px solid var(--ink);background:#ffd84a}
+#historia p{margin:0 0 6px}
 nav #acts.fight{flex-wrap:wrap;justify-content:center}
 nav #carta{flex-wrap:wrap;justify-content:center;flex-basis:100%}
 #carta .ok{background:#4cb944}
@@ -49,9 +71,10 @@ nav #carta{flex-wrap:wrap;justify-content:center;flex-basis:100%}
 #who[hidden]{display:none}
 #voz{position:fixed;right:14px;top:72px;z-index:2;border:3px solid var(--ink);background:var(--paper)}
 #voz[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-#dicho{display:flex;border:3px solid var(--ink);background:var(--paper);width:min(520px,100%)}
+#dicho,#orden{display:flex;border:3px solid var(--ink);background:var(--paper);width:min(520px,100%)}
+#orden{width:min(520px,calc(100% - 66px))}
 #dicho[hidden]{display:none}
-#frase{flex:1;min-width:0;border:0;border-right:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+#frase,#manda{flex:1;min-width:0;border:0;border-right:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
 nav{position:fixed;left:0;right:0;bottom:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
 nav div{display:flex;border:3px solid var(--ink);background:var(--paper)}
 button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
@@ -62,22 +85,30 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #tint button{width:44px;background:var(--c)}
 #tint button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--paper)}
 @media(max-width:900px){#hud{top:64px}}
-@media(max-width:480px){h1{font-size:22px;padding:5px 10px 3px;left:12px;top:10px}button{padding:0 10px;font-size:15px}#views button,#more{padding:0 7px}}
+@media(max-width:480px){h1{font-size:22px;padding:5px 10px 3px;left:12px;top:10px}button{padding:0 10px;font-size:15px}#views button,#more{padding:0 9px}
+#ahora{left:12px;top:56px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js"}}</script>
 </head><body>
-<h1>Figura cómic</h1>
+<h1>Mundo virtual</h1>
 <p id="load" role="status">Preparando la figura…</p>
 <button id="who">Llevar a él</button>
 <button id="voz" aria-pressed="true">Voz</button>
+<div id="ahora" hidden><div><button id="cuenta" aria-expanded="false" aria-controls="historia"></button><button id="cortar" aria-label="Parar el plan">✕</button></div><p id="luego"></p><div id="historia" hidden></div></div>
+<button id="mini" aria-label="Abrir el mapa" aria-expanded="false" aria-controls="mapa"><canvas width="92" height="92"></canvas></button>
+<div id="palo" role="img" aria-label="Mando: arrastra para llevarlos"><i></i></div>
+<section id="mapa" role="dialog" aria-label="Mapa" hidden><header><p id="sitio" role="status">Toca adónde van</p><button id="cierra">Cerrar</button></header><canvas id="plano" width="600" height="600" aria-label="Mapa del parque"></canvas><div id="irA" hidden><button id="ve">Ir andando</button><button id="haz"></button></div></section>
 <canvas id="c" aria-label="Personaje de cómic en 3D en una plaza; toca el suelo para que camine"></canvas>
 <nav>
-<p id="hint">Toca el suelo y va hasta allí; lejos, corre. Toca al otro personaje para llevarlo. Mantén el dedo y te sigue. La cámara va sola: toca el cielo para cambiar de plano o usa dos dedos para moverla tú. Toca el café o la heladería para tomar algo. En Más están los movimientos y la lucha.</p>
+<p id="hint">Diles qué hacer, o déjalos a su aire. Con el círculo amarillo los llevas tú; en el mapa ves dónde está cada sitio.</p>
+<div id="ideas" role="group" aria-label="Qué hacen"></div>
 <div id="acts" hidden role="group" aria-label="Movimientos"></div>
 <div id="carta" hidden role="group" aria-label="Pedir y comer"></div>
-<div id="views"><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
+<form id="orden"><input id="manda" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Diles qué hacer…" aria-label="Diles qué hacer"><button>Vale</button></form>
+<div><button id="more" aria-expanded="false" aria-controls="opts">Más</button></div>
+<div id="views" hidden><button id="cine" aria-pressed="false">Cine</button><button data-v="front">Frente</button><button data-v="side">Perfil</button><button data-v="back">Espalda</button><button data-v="face">Cara</button></div>
 <div id="faces" hidden role="group" aria-label="Expresión"></div>
-<div id="opts" hidden><button id="hablar" aria-expanded="false" aria-controls="dicho">Hablar</button><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
+<div id="opts" hidden><button id="auto" aria-pressed="true">Vida propia</button><button id="claude" aria-pressed="false" hidden>Improvisar con Claude</button><button id="hablar" aria-expanded="false" aria-controls="dicho">Hablar</button><button data-o="walk" aria-pressed="false">Pasear</button><button data-o="spin" aria-pressed="false">Girar</button><button data-o="duo" aria-pressed="true">Compañero</button><button data-o="ink" aria-pressed="true">Tinta</button><button data-o="wire" aria-pressed="false">Malla</button><button data-o="bones" aria-pressed="false">Huesos</button></div>
 <form id="dicho" hidden><input id="frase" maxlength="240" autocomplete="off" placeholder="Escribe qué dice" aria-label="Qué dice el personaje"><button>Decir</button></form>
 <div id="tint" hidden aria-label="Color de la cazadora"></div>
 </nav>

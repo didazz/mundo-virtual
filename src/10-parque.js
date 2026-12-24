@@ -1,5 +1,5 @@
 /* ---------- el parque ----------
- Plano fijo (norte = -z): plaza redonda con fuente, cuatro caminos, un paseo circular y, al noreste, el café y la heladería.
+ Plano fijo (norte = -z): plaza redonda con fuente, cuatro caminos, un paseo circular; al noreste, el café y la heladería; al suroeste, el cine; al noroeste, la pista de baile.
  solids: árboles, círculos por dónde no se pasa (lo demás sale de su malla, ver 10a-fisica) · occ: lo que taparía a la cámara [x, z, radio, altura desde, hasta] */
 const HP=PI/2,solids=[],props=[],occ=[],BOUND=101,PARK=116;
 function buildWorld(){
@@ -21,24 +21,24 @@ function buildWorld(){
  for(const a of[0,1,2,3])road(13,34,sin(a*HP)*114,cos(a*HP)*114,a*HP);
  // explanada de los locales, abierta a la plaza
  {const at=r=>[r*Math.SQRT1_2,-r*Math.SQRT1_2];road(30,11,...at(48.5),-PI/4,1);for(const[e,m,y]of[[2.1,ink,-.1],[1.8,kerb,-.09],[.3,ink,-.08]])flat(new THREE.PlaneGeometry(68+e*2,28+e*2),m,y,...at(64),-PI/4);flat(new THREE.PlaneGeometry(68,28),tile(5.2,2.2,0),-.052,...at(64),-PI/4)}
+ // entradas al cine y a la pista
+ for(const L of[CINE,PISTA])road(13,8,...[44.5].flatMap(d=>[L.x/62*d,L.z/62*d]),L.ry,1);
  // árboles
  const bark=tm('#8a5a36','#553222'),lf=[tm('#4faa5a','#23705a'),tm('#e9853a','#a84a35'),tm('#77bd4b','#3a8052')],trunk=ones(new THREE.CylinderGeometry(.75,1.15,10,12).translate(0,5,0));
  const blob=(x,y,z,q,D)=>{const g=new THREE.IcosahedronGeometry(1,D),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=q*(1+.07*sin(a*6+x)*sin(b*6+y)*sin(c*6+z)*2);p.setXYZ(i,a*k+x,b*k+y,c*k+z)}return ones(g)};
  const crownD=D=>[blob(0,15,0,5.2,D),blob(3.6,12.5,1.2,3.6,D-1),blob(-3.7,12.8,-.6,3.7,D-1),blob(.4,12.4,-3.4,3.4,D-1),blob(-.6,12,3.3,3.2,D-1)],crown=crownD(4),far_=crownD(3);
  const tree=(x,z,c)=>{const G=put(x,z,(x*7+z*13)%6.28,Object.assign([[trunk,bark],...(hypot(x,z)>100?far_:crown).map(q=>[q,lf[c]])],{arbol:1}));solids.push({x,z,r:8.3});props.push({G,x,z,r:7});occ.push([x,z,7.2,8.4,20.6],[x,z,1.3,0,9])};
  // alamedas a los dos lados de cada camino
- for(let a=0;a<4;a++)for(const s of[-1,1])for(const d of[57,75]){const c=cos(a*HP),n=sin(a*HP);if(a===1&&s===1||a===2&&s===-1)continue;tree(n*d+c*s*19,c*d-n*s*19,0)}
+ for(let a=0;a<4;a++)for(const s of[-1,1])for(const d of[57,75]){const c=cos(a*HP),n=sin(a*HP);if(a===1&&s===1||a===2&&s===-1||a===0&&s===-1&&d>60)continue;const X=n*d+c*s*19,Z=c*d-n*s*19;if([CINE,PISTA].some(L=>[-15,15].some(x=>{const p=L.at(x,17);return hypot(p[0]-X,p[1]-Z)<17})))continue;tree(X,Z,0)}   // la entrada al cine y a la pista, sin árboles pegados
  // corona exterior, a intervalos iguales y con hueco en las cuatro salidas
  for(let i=0;i<24;i++)if(i%6)tree(sin(i/24*PI*2)*110,cos(i/24*PI*2)*110,i%2?2:0);
- // arboledas del oeste
- for(const[x,z]of[[-46,-46],[-62,-40],[-40,-62],[-47,47]])tree(x,z,1);
  // farolas: en las entradas de la plaza y a lo largo de los caminos
  const iron=tm('#3a3646','#1d1a2a',{gloss:.6}),glow=tm('#fff2b0','#f0c65a'),lampP=[[ones(new THREE.CylinderGeometry(.9,1.1,1,12).translate(0,.5,0)),iron],[ones(new THREE.CylinderGeometry(.25,.35,20,10).translate(0,11,0)),iron],[ones(new THREE.SphereGeometry(1.5,20,14).translate(0,22,0)),glow],[ones(new THREE.ConeGeometry(1.5,1,14).translate(0,23.8,0)),iron]];
  const lamp=(x,z)=>{put(x,z,0,lampP);occ.push([x,z,1.3,0,24.5,24])};
  for(let a=0;a<4;a++)for(const s of[-1,1])for(const[d,l]of[[42,10.5],[66,9.6],[84,9.6]]){const c=cos(a*HP),n=sin(a*HP);if(d>66||!(a===1&&s===1||a===2&&s===-1))lamp(n*d+c*s*l,c*d-n*s*l)}
  // bancos en el borde de la plaza, mirando al centro
  const wood=tm('#d8392f','#8c1f2e'),bx=(w,h,d,x,y,z)=>ones(new THREE.BoxGeometry(w,h,d).translate(x,y,z)),benchP=[[bx(13,.4,1.4,0,4.3,.9),wood],[bx(13,.4,1.4,0,4.3,-.8),wood],[bx(13,1.2,.35,0,6.2,-1.9),wood],[bx(13,1.2,.35,0,8,-2.2),wood],[bx(.6,8.6,.6,-5.4,4.3,-1.7),iron],[bx(.6,8.6,.6,5.4,4.3,-1.7),iron],[bx(.6,4.3,.6,-5.4,2.1,1.2),iron],[bx(.6,4.3,.6,5.4,2.1,1.2),iron]];
- for(const q of[0,2,3])for(const o of[-1,1]){const a=PI/4+q*HP+o*.29,x=sin(a)*40.5,z=cos(a)*40.5;put(x,z,a+PI,benchP);for(const k of[-4.5,-1.5,1.5,4.5]){const bx_=x+cos(a)*k,bz_=z-sin(a)*k;occ.push([bx_,bz_,2.2,0,8.4])}}
+ for(const q of[0,2,3])for(const o of[-1,1]){const a=PI/4+q*HP+o*.29,x=sin(a)*40.5,z=cos(a)*40.5;{const G=put(x,z,a+PI,benchP);G.nom='banco';for(const k of[-2.7,2.7])silla(G,[x-cos(a)*k,z+sin(a)*k],a+PI,{banco:1,x:k,g:G})}for(const k of[-4.5,-1.5,1.5,4.5]){const bx_=x+cos(a)*k,bz_=z-sin(a)*k;occ.push([bx_,bz_,2.2,0,8.4])}}
  // papeleras, una entre cada pareja de bancos salvo en la entrada de los locales
  const bin=[[ones(new THREE.CylinderGeometry(1.1,.9,3.6,14).translate(0,2.1,0)),iron],[ones(new THREE.CylinderGeometry(1.25,1.25,.4,14).translate(0,4,0)),lf[2]]];
  for(const q of[0,2,3]){const a=PI/4+q*HP;put(sin(a)*41.5,cos(a)*41.5,0,bin);}
@@ -50,7 +50,7 @@ function buildWorld(){
  const hedge=tm('#3f9153','#1f5f4b'),soil=tm('#7a4d33','#4d2c22'),fl=[tm('#f5c93b','#c98a1e'),tm('#e2557a','#9c2f58'),tm('#fff6e6','#c9b8c9')],F_=[[ones(new THREE.TorusGeometry(8.4,1.1,10,56).rotateX(PI/2).scale(1,1.25,1).translate(0,1.1,0)),hedge],[ones(new THREE.CylinderGeometry(7.8,7.8,.8,40).translate(0,.4,0)),soil]];
  for(const[r,n,c]of[[6.2,22,0],[4.2,15,1],[2.2,8,2],[.1,1,0]])for(let i=0;i<n;i++){const a=i/n*PI*2;F_.push([ones(new THREE.SphereGeometry(.62,10,8).scale(1,.75,1).translate(sin(a)*r,1.75+(6.2-r)*.12,cos(a)*r)),fl[c]])}
  put(46,46,0,F_);occ.push([46,46,9,0,2.6]);
- locales({tex,flat,tile});
+ locales({tex,flat,tile});ocio({tex,flat,rotulo:(G,w,h,x,y,z,ry,txt,bg,fg)=>{const f=g=>{g.fillStyle=bg;g.fillRect(0,0,512,512);g.font='118px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#17131c';g.strokeText(txt,256,70);g.fillStyle=fg;g.fillText(txt,256,70)},t=tex(512,Math.round(512*h/w),1,1,f),o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));document.fonts?.load('40px Bangers').then(()=>{f(t.image.getContext('2d'));t.needsUpdate=true}).catch(()=>{});o.position.set(x,y,z);o.rotation.y=ry;G.add(o)}});
  // seto que cierra el parque, abierto en las cuatro salidas
  for(let a=0;a<4;a++){const g=new THREE.TorusGeometry(121,2.6,8,70,HP-.17).rotateX(PI/2).scale(1,1.5,1).translate(0,2.6,0);put(0,0,-a*HP-.085-(HP-.17)*0,[[ones(g),hedge]])}
  for(const[m,L]of bins.values()){const g=merge(L);g.computeBoundingSphere();g.boundingSphere.radius+=16;   // margen para la sombra

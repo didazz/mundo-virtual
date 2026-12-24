@@ -69,7 +69,7 @@ load.remove();document.body.dataset.ready=1;
 document.getElementById('views').onclick=e=>{const v=e.target.dataset.v;if(v){document.getElementById('faces').hidden=v!=='face';setCine(false);document.getElementById('faces').hidden=v!=='face';size();place(v);toggle('spin',false);AT.m='cam';AT.t=3}};
 const opt={duo:true,walk:false,spin:false,ink:true,wire:false,bones:false};
 function toggle(o,v){opt[o]=v;if(o==='duo')setDuo(v);if(o==='walk'){if(!v)dest=null;wanderT=0}document.querySelector(`[data-o=${o}]`).setAttribute('aria-pressed',v);ctl.autoRotate=opt.spin;inks.forEach(k=>k.visible=opt.ink&&!opt.wire);mats.forEach(m=>{if(!m.prop)m.wireframe=opt.wire});winks.forEach(k=>k.visible=opt.ink);bones.forEach(b=>b.visible=opt.bones)}
-const more=document.getElementById('more');more.onclick=()=>{const v=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',v);document.getElementById('opts').hidden=document.getElementById('tint').hidden=document.getElementById('acts').hidden=!v;size()};
+const more=document.getElementById('more');more.onclick=()=>{const v=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',v);document.getElementById('opts').hidden=document.getElementById('tint').hidden=document.getElementById('acts').hidden=document.getElementById('views').hidden=!v;size()};
 document.getElementById('opts').onclick=e=>{const o=e.target.dataset.o;if(o){toggle(o,!opt[o]);if(o==='spin'&&opt.spin&&CI.on)setCine(false),toggle('spin',true)}};
 const tb=document.getElementById('tint');tb.innerHTML=TINT.map((t,i)=>`<button style="--c:${t[0]}" aria-label="Cazadora ${t[2].toLowerCase()}" aria-pressed="${!i}"></button>`).join('');
 size();place('front',1);

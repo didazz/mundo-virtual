@@ -56,12 +56,19 @@ const HALF=PI/2,SHOTS={
   {n:'tresCuartos',s:8,a:[1.05,.9],p:[1.44,1.45],H:[20,18.5],y:[9.8,10.2],f:[38,38]},
   {n:'cola',s:7,a:[.8,1.0],p:[1.36,1.4],H:[23,21],y:[9.2,9.8],f:[40,40]},
   {n:'escaparate',s:7,a:[1.1,.95],p:[1.47,1.45],H:[17,16],y:[11,11.2],f:[26,26]}],
+ butaca:[   // desde atrás se ve la pantalla; desde delante, sus caras
+  {n:'pantalla',s:9,a:[PI-.22,PI+.2],p:[1.36,1.4],H:[27,25],y:[11.4,11.6],f:[42,42],m:1},
+  {n:'caras',s:6,a:[-.3,.25],p:[1.5,1.47],H:[15,14],y:[10.6,10.9],f:[64,64],m:1},
+  {n:'nucas',s:8,a:[PI+.5,PI+.25],p:[1.42,1.44],H:[21,20],y:[11.5,11.8],f:[46,46],m:1}],
+ banco:[
+  {n:'losDos',s:9,a:[-.35,.35],p:[1.44,1.46],H:[18,16.5],y:[8.4,8.8],f:[28,28],m:1},
+  {n:'cerca',s:7,a:[.45,.1],p:[1.48,1.46],H:[14,13],y:[9.8,10],f:[24,24],m:1}],
  ko:[{n:'final',s:6,a:[-.75,.9],p:[1.6,1.38],H:[23,21],y:[6.4,7.4],f:[36,30],r:[-.03,0],m:1}]};
 const CI={on:!still,pause:0,cat:'',sh:null,u:0,mir:1,base:0,last:[],roll:0,hist:[],x:null,v:null};
 const CK=['t','p','l','y','f','r'];   // giro, ángulo, log del alto de encuadre, altura, lente, inclinación
 const near=(a,ref)=>ref+wrap(a-ref),driving=()=>!F&&(!!hold||keys.size>0);
-const camCat=()=>F&&F.st!=='fuera'?(F.st==='ko'?'ko':'pelea'):sit&&sit.st!=='sale'?'mesa':HE_.st&&HE_.st!=='van'&&cita?'mostrador':CH.on?'charla':busy()?'mueve':dest||hold||keys.size||opt.walk?'anda':'quieta';
-const axis=c=>c==='pelea'||c==='ko'||c==='charla'||local_(c),local_=c=>c==='mesa'||c==='mostrador',lineYaw=()=>{const o=F?rfig:MATE;return Math.atan2(o.position.x-fig.position.x,o.position.z-fig.position.z)};   // pelea y charla se ruedan desde un lado de los dos, sin cruzar la línea que los une
+const camCat=()=>F&&F.st!=='fuera'?(F.st==='ko'?'ko':'pelea'):sit?.M.libre?(sit.M.cine?'butaca':'banco'):sit&&sit.st!=='sale'?'mesa':HE_.st&&HE_.st!=='van'&&cita?'mostrador':CH.on?'charla':busy()?'mueve':dest||hold||keys.size||opt.walk?'anda':'quieta';
+const axis=c=>c==='pelea'||c==='ko'||c==='charla'||local_(c),local_=c=>c==='mesa'||c==='mostrador'||c==='butaca'||c==='banco',ryL=()=>sit?.M.libre?sit.yaw:CAFE.ry,lineYaw=()=>{const o=F?F.rob.fig:MATE;return Math.atan2(o.position.x-fig.position.x,o.position.z-fig.position.z)};   // pelea y charla se ruedan desde un lado de los dos, sin cruzar la línea que los une
 function camRead(){const s=new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)),f=cam.fov;CI.x={t:s.theta,p:s.phi,l:Math.log(2*s.radius*Math.tan(f*PI/360)),y:ctl.target.y,f,r:CI.roll};CI.v={t:0,p:0,l:0,y:0,f:0,r:0}}
 // cuánto tendría que acercarse la cámara a lo largo del plano (0 = vía libre)
 function clutter(sh,A,Z){let n=0;for(const u of[0,.25,.5,.75,1]){const a=lerp(A,Z,u),d=lerp(sh.H[0],sh.H[1],u)*fit()/(2*Math.tan(sh.f[0]*PI/360));n+=1-min(1,camFree(a,lerp(sh.p[0],sh.p[1],u),sh.y[0],d)/d);if(duo&&!F&&!axis(CI.cat)){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,q=hypot(x,z);if(q<22){n+=(u===1?2:.5)*ss(.75,.25,abs(wrap(a-Math.atan2(x,z))));
@@ -69,17 +76,19 @@ function clutter(sh,A,Z){let n=0;for(const u of[0,.25,.5,.75,1]){const a=lerp(A,
   const H=lerp(sh.H[0],sh.H[1],u)*fit(),e=wrap(Math.atan2(x,z)-a),z_=q*cos(e),k=.42*ss(20,12,q)*ss(16,22,sh.H[0]),lat=abs(q*sin(e))*(1-k)*d/max(d-z_,6),hw=H*cam.aspect/2;n+=.22*ss(2.4,1,abs(lat-hw))}}}return n}
 // Cada plano sale de donde está la cámara y sigue girando hacia el mismo lado; si toca volver, frena primero.
 function shot(cat,name){if(!name&&!CI.hist.length&&cat==='quieta')name='arco';const fight=axis(cat),L=SHOTS[cat],T0=CI.x.t;CI.cat=cat;let best=null,bs=1e9;
- let base=fig.rotation.y;if(fight){const y=lineYaw();const cs=k=>local_(cat)?-k:abs(wrap(y+k*HALF-T0))+(cat==='charla'?clutter(L[0],y+k*HALF-.3,y+k*HALF+.3)*1.2:0);CI.side=cs(1)<cs(-1)?1:-1;base=local_(cat)?CAFE.ry:y+CI.side*HALF}
+ let base=fig.rotation.y;if(fight){const y=lineYaw();const cs=k=>local_(cat)?-k:abs(wrap(y+k*HALF-T0))+(cat==='charla'?clutter(L[0],y+k*HALF-.3,y+k*HALF+.3)*1.2:0);CI.side=cs(1)<cs(-1)?1:-1;base=local_(cat)?ryL():y+CI.side*HALF}
  for(const sh of L){if(name?sh.n!==name:L.length>2&&CI.last.slice(-2).includes(cat+sh.n))continue;for(const mir of sh.m?[1,-1]:[1]){
   const round=sh.n==='vuelta',D=round?mir*2*PI:wrap(base+mir*sh.a[1]-T0),lim=sh.s*.3,d=round?D:clamp(D,-lim,lim);
   // variedad, parque despejado, no cambiar de sentido y no tener que cruzar medio mundo
   const c=rnd()*1.5+clutter(sh,T0,T0+d)*4.5+(abs(d)>.12&&CI.dir&&Math.sign(d)!==CI.dir?2.6:0)+(abs(D)-abs(d))*1.6-(round&&CI.hist.length>1&&!CI.hist.slice(-5).includes('vuelta')?4:0);if(c<bs){bs=c;best=[sh,mir,d]}}}
  const d=best[2];CI.sh=best[0];CI.mir=best[1];CI.base=base;CI.u=0;CI.lock=null;CI.t0=T0;CI.t1=T0+d;if(abs(d)>.12)CI.dir=Math.sign(d);CI.tap=0;if(fight){CI.t0-=base;CI.t1-=base}
+ if(cat==='butaca'){CI.t0=best[1]*best[0].a[0];CI.t1=best[1]*best[0].a[1];CI.jump=true}   // en el cine se corta: entre sus caras y la espalda está la pantalla
  CI.last.push(cat+CI.sh.n);if(CI.last.length>4)CI.last.shift();CI.hist.push(CI.sh.n);if(CI.hist.length>40)CI.hist.shift()}
 function camGoal(){const{sh,mir,cat}=CI,u=clamp(CI.u/sh.s,0,1),e=u*u*(3-2*u),g=k=>sh[k]?lerp(sh[k][0],sh[k][1],e):0;
- if(axis(cat))CI.base+=wrap((local_(cat)?CAFE.ry:lineYaw()+CI.side*HALF)-CI.base)*.03;
+ if(axis(cat))CI.base+=wrap((local_(cat)?ryL():lineYaw()+CI.side*HALF)-CI.base)*.03;
  const fight=axis(cat),off=lerp(CI.t0,CI.t1,e),t=(fight?CI.base:0)+off;
  const f=g('f'),tn=Math.tan(f*PI/360);let H=g('H')*fit(),y=g('y')*fig.scale.x;
+ if(sh.n==='caras')H=min(H,26*tn);
  if(cat==='mesa'){H=max(H,13/cam.aspect);const a=CI.cm=(CI.cm||0)+((['pide','anota','sirve'].includes(SV.st)?1:0)-(CI.cm||0))*.05;H=lerp(H,max(H,23*fit()),a);y=lerp(y,max(y,10.8),a)}
  if(cat==='pelea'||cat==='ko'){const hb=hud.getBoundingClientRect().bottom,h=innerHeight-extra()-hb,sp=F.sp||5;   // los dos enteros, entre los marcadores y los botones
   H=max(g('H')*innerHeight/h*.97,2*(sp*abs(cos(off))+(cat==='ko'?5.6:3))/cam.aspect)+2*tn*sp*abs(sin(off));y+=hb/2*H/innerHeight-.3}
@@ -88,7 +97,7 @@ function director(dt,t){goal=null;const c=camCat();if(!CI.x)camRead();
  CI.u+=dt;const drv=driving(),busyShot=c==='pelea'&&F.rob.x&&!F.rob.x.done;   // no cambia de plano mientras el robot te ataca
  // al pararse o echar a andar no corta el plano a medias; la pelea y las acrobacias sí mandan
  const now=c!==CI.cat&&(CI.u>3||c==='charla'||local_(c)||c==='pelea'||c==='ko'||c==='mueve'||CI.cat==='pelea'||CI.cat==='ko');
- if(duo&&!F&&!drv&&CI.sh){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z;CI.tap=hypot(x,z)<24&&abs(wrap(CI.x.t-Math.atan2(x,z)))<.35?CI.tap+dt:0}
+ if(duo&&!F&&!drv&&CI.sh&&!local_(CI.cat)){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z;CI.tap=hypot(x,z)<24&&abs(wrap(CI.x.t-Math.atan2(x,z)))<.35?CI.tap+dt:0}
  if(!CI.sh||now||CI.u>CI.sh.s&&!drv&&!busyShot||CI.tap>1.3&&CI.u>2)shot(c);
  else if(tight>2.5&&!drv&&CI.cat!=='pelea'&&CI.cat!=='ko'){tight=0;shot(c)}   // encajonada mucho rato: busca sitio, sin cortar
  const g=camGoal();
@@ -98,7 +107,9 @@ function director(dt,t){goal=null;const c=camCat();if(!CI.x)camRead();
   const d0=Math.exp(CI.x.l)/(2*Math.tan(CI.x.f*PI/360)),fr=o=>min(1,camFree(CI.lock+o,CI.x.p,CI.x.y,d0)/d0),c0=fr(0);let v=0;
   if(c0<.7){if(!CI.dr)CI.dr=max(fr(.35),fr(.7))>=max(fr(-.35),fr(-.7))?1:-1;v=CI.dr*.55*(1-c0)}
   if(duo){const x=MATE.position.x-fig.position.x,z=MATE.position.z-fig.position.z,e=wrap(CI.lock-Math.atan2(x,z));if(hypot(x,z)<24&&abs(e)<.62){if(!CI.dr)CI.dr=e<0?-1:1;v||=CI.dr*.45}}
-  if(!v)CI.dr=0;CI.dw=(CI.dw||0)+(v-(CI.dw||0))*(1-Math.exp(-dt*1.8));CI.lock+=CI.dw*dt;g.t=CI.lock}
+  if(!v)CI.dr=0;CI.dw=(CI.dw||0)+(v-(CI.dw||0))*(1-Math.exp(-dt*1.8));CI.lock+=CI.dw*dt;
+  if(PALO.on){const e=wrap(fig.rotation.y+PI-CI.lock);CI.pw=(CI.pw||0)+(clamp(e*1.1,-1.3,1.3)*ss(3,1.8,abs(e))-(CI.pw||0))*(1-Math.exp(-dt*3));CI.lock+=CI.pw*dt;g.p=1.36;g.l=Math.log(27*fit());g.y=9.5}else CI.pw=0;   // con el mando se pone detrás, un poco alta, para ver por dónde van
+  g.t=CI.lock}
  else if(CI.sh&&c!=='pelea'&&c!=='ko'){// algo se va a cruzar: sigue girando hacia el mismo lado hasta rodearlo
   const d0=Math.exp(CI.x.l)/(2*Math.tan(CI.x.f*PI/360)),v=dest&&!busy()?spd:0,fr=o=>{let m=1;for(const a of[0,.6,1.2])m=min(m,camFree(CI.x.t+o,CI.x.p,CI.x.y,d0,focus.x+sin(fig.rotation.y)*v*a,focus.z+cos(fig.rotation.y)*v*a,true)/d0);return m};
   const c0=min(fr(0),fr(.15),fr(-.15));let q=0;if(c0<.8){if(!CI.dr){const A=max(fr(.4),fr(.8)),B=max(fr(-.4),fr(-.8));CI.dr=abs(A-B)>.45?Math.sign(A-B):CI.dir||1}q=CI.dr*.75*ss(.85,.4,c0)}else if(c0>.95)CI.dr=0;

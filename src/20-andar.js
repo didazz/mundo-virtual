@@ -30,7 +30,8 @@ function toward(P,D,dt){if(seen_(P.x,P.z,D[0],D[1])){way=null;return D}
  const L=way.p;if(!L.length)return D;for(let k=L.length-1;k>way.i;k--)if(seen_(P.x,P.z,L[k][0],L[k][1])){way.i=k;break}
  if(hypot(L[way.i][0]-P.x,L[way.i][1]-P.z)<1.2&&way.i<L.length-1)way.i++;return L[way.i]}
 function steer(t,dt){
- if(keys.size){const c=camYaw()+PI,f=(keys.has('u')?1:0)-(keys.has('d')?1:0),s=(keys.has('l')?1:0)-(keys.has('r')?1:0);if(f||s){const a=c+Math.atan2(s,f);const q=keys.has('run')?36:14;go(fig.position.x+sin(a)*q,fig.position.z+cos(a)*q)}}
+ if(keys.has('palo')){const a=camYaw()+PI+Math.atan2(-PALO.x,-PALO.y),q=hypot(PALO.x,PALO.y)>.93?36:14;go(fig.position.x+sin(a)*q,fig.position.z+cos(a)*q)}
+ else if(keys.size){const c=camYaw()+PI,f=(keys.has('u')?1:0)-(keys.has('d')?1:0),s=(keys.has('l')?1:0)-(keys.has('r')?1:0);if(f||s){const a=c+Math.atan2(s,f);const q=keys.has('run')?36:14;go(fig.position.x+sin(a)*q,fig.position.z+cos(a)*q)}}
  else if(hold)aim();
  else if(opt.walk&&!dest&&t>wanderT){const a=rnd()*6.28,d=12+rnd()*30;go(sin(a)*d,cos(a)*d)}
  const P=fig.position;let want=0,err=0,rw=0;
@@ -44,7 +45,7 @@ function steer(t,dt){
    let near=1e9;for(const o of dyn){const ox=o.x-P.x,oz=o.z-P.z,od=hypot(ox,oz),R=o.r+2.3,al=ox*tx+oz*tz,la=oz*tx-ox*tz;   // la>0: queda a un lado
      if(al>0&&al<min(D+R,18)&&abs(la)<R&&od<near){near=od;const ang=Math.asin(min(1,R/od)),c=Math.atan2(ox,oz),e=wrap(a-c);a=c+(e>=0?1:-1)*max(ang+.05,abs(e))}}
    if(D>3&&planta(P.x,P.z,2.8)<2.8){const c=sin(a)*_nx+cos(a)*_nz,u=sin(a)-c*_nx,v=cos(a)-c*_nz;if(c<0&&hypot(u,v)>.08)a=Math.atan2(u+_nx*.12,v+_nz*.12)}   // pegado a algo: lo bordea en vez de empujarlo
-   err=wrap(a-fig.rotation.y);const Zc=zancada(P,a,spd);rw=ss(24,32,D)*(1-ss(.4,1,abs(err)))*ss(1.7,3.2,Zc);want=min(Zc,clamp(.9+D*.11,.9,MAXA)+.35*rw)*(1-.88*ss(.5,1.5,abs(err)))}}
+   err=wrap(a-fig.rotation.y);const Zc=zancada(P,a,spd);rw=ss(24,32,D)*(CH.an&&(CH.sig||CH.on)?0:1)*(1-ss(.4,1,abs(err)))*ss(1.7,3.2,Zc);want=min(Zc,clamp(.9+D*.11,.9,MAXA)+.35*rw)*(1-.88*ss(.5,1.5,abs(err)))}}
  if(!dest&&facing!==null){err=wrap(facing-fig.rotation.y);if(abs(err)<.12){facing=null;err=0}else want=.1}
  const on=dest||facing!==null;wm=clamp(wm+(on?dt:-dt)/(on?.4:.5),0,1);const m=ss(0,1,wm);
  AMP+=((on?want:AMP)-AMP)*(1-Math.exp(-dt*5));
@@ -56,7 +57,7 @@ function steer(t,dt){
  // marca de destino
  mark.visible=!!dest&&!keys.size&&!(opt.walk&&!hold);if(dest){mark.position.x=dest[0];mark.position.z=dest[1];const q=still?1:1+.12*sin(t*7);mark.scale.set(q,q,1)}
  return m}
-function animate(t){const dt=max(0,min(.05,t-lt));lt=t;casa(dt);dyn=duo&&!F&&!sit&&!cita&&(dest||act||wm>.05)?[{x:MATE.position.x,z:MATE.position.z,r:3.3}]:[];move_(t,dt);if(duo){elStep(dt,t);chat(dt)}servicio(dt,t);if(F&&F.st!=='fuera'){clash(dt);const C=F.caps;// el que pega pasa y la guardia del otro cede: sus brazos se apartan del brazo o la pierna que llega
+function animate(t){const dt=max(0,min(.05,t-lt));lt=t;casa(dt);dyn=duo&&!F&&!sit&&!cita&&(dest||act||wm>.05)?[{x:MATE.position.x,z:MATE.position.z,r:3.3}]:[];move_(t,dt);if(duo){if(!F?.amigo)elStep(dt,t);chat(dt)}servicio(dt,t);vida(dt);if(F&&F.st!=='fuera'){clash(dt);const C=F.caps;// el que pega pasa y la guardia del otro cede: sus brazos se apartan del brazo o la pierna que llega
   const hit=A=>A.C&&ATK[A.k]&&A.x&&A.x.go,P=hit(F.rob)&&!hit(F.her)?F.rob:F.her;for(const A of[P,other(P)]){const L=C?A===P?C.get(other(A)).filter(c=>c.q==='t'):capsOf(P).filter(c=>c.q!=='p'||hit(P)&&LEG(P.k)):[];XC=L.map(c=>[c.a,c.b,c.r]);withA(A,()=>unclip(A.arms??={},dt))}XC=null}else unclip(ARM,dt);cosas(dt)}
 function move_(t,dt){if(F){if(F.st==='fuera')duelOut(dt);else{duelStep(dt,t);return}}if(sit){sitStep(t,dt);return}if(cita)citaStep(dt);const m=steer(t,dt);
  if(greet&&facing===null){if(t0===null||t-t0>3.4)t0=t-(t0===null||t-t0>4.5?0:invUp(last));greet=0}

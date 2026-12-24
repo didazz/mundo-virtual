@@ -8,11 +8,12 @@ Propuesta de partida; se irá ajustando.
 
 | Pieza | Qué hace | Estado |
 |---|---|---|
+| Vida | hacen planes, conversan, recuerdan y deciden; tú diriges con intenciones, no con movimientos | hecho: 11 planes, autonomía y memoria |
 | Guion | un texto con escenas, personajes, diálogos y acciones que el mundo interpreta | por hacer |
 | Personajes | aspecto, voz, gestos y movimientos de cada uno | ella, él, camarero y heladera, cada uno con su voz; el robot, sin voz |
-| Escenarios | lugares donde pasan las cosas | un parque fijo con café y heladería donde comer y beber |
+| Escenarios | lugares donde pasan las cosas | un parque fijo con café, heladería, cine y pista de baile |
 | Dirección | cámara que elige planos, sigue a quien habla y obedece al guion | elige planos sola; falta lo demás |
-| Diálogos | voz, labios sincronizados y subtítulos | hecho; falta escribir conversaciones enteras desde la página |
+| Diálogos | voz, labios sincronizados y subtítulos | hecho; dentro de claude.ai, Claude puede improvisarlos |
 | Vídeo | grabar la escena en horizontal o en vertical | por hacer |
 
 ## Norma

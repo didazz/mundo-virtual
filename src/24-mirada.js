@@ -14,7 +14,7 @@ function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  fig.updateMatrixWorld(true);const cw=B.chest.matrixWorld,hp_=V(0,0,0).setFromMatrixPosition(B.head.matrixWorld);hp_.y+=1.2;
  // ángulos del objetivo vistos desde el pecho
  const to=(p,m)=>{const d=p.clone().sub(hp_).transformDirection(m.clone().invert());return[Math.atan2(d.x,d.z),Math.asin(clamp(d.y,-1,1))]};
- const flat=new THREE.Matrix4().extractRotation(cw),pq=peer&&peer.fig.visible&&peer.fig.position.distanceTo(fig.position)<40?V(0,0,0).setFromMatrixPosition(peer.B.head.matrixWorld).add(V(0,1.2,0)):null;if(A.m==='otro'&&!pq)A.m='cam';let eye=A.m==='otro'&&faceSel==='auto'?pq:cam.position;const c=to(eye,flat),seen=abs(c[0])<1.75;
+ const flat=new THREE.Matrix4().extractRotation(cw),pq=peer&&peer.fig.visible&&peer.fig.position.distanceTo(fig.position)<40?V(0,0,0).setFromMatrixPosition(peer.B.head.matrixWorld).add(V(0,1.2,0)):null;if(A.m==='otro'&&!pq)A.m='cam';let eye=MIRA&&sit&&!AT.sp&&A.m!=='otro'?MIRA:A.m==='otro'&&faceSel==='auto'?pq:cam.position;const c=to(eye,flat),seen=abs(c[0])<1.75;
  if(!still&&!fight){A.t-=dt;if(A.t<0){const r=rnd(),walk=wm>.3;const oj=abs(pq?to(pq,flat)[0]:9)<1.7?(fig===LEAD?.36:.6):0;A.m=r<oj?'otro':r<oj+(1-oj)*(walk?.4:.66)?'cam':r<.94?'lado':'abajo';A.t=A.m==='cam'||A.m==='otro'?2.2+rnd()*3.4:.9+rnd()*1.5;A.y=(rnd()-.5)*(walk?1.1:1.7);A.p=(rnd()-.4)*.35;A.r=(rnd()-.5)*(A.m==='cam'?.34:.2);if((A.m==='cam'||A.m==='otro')&&rnd()<.3)A.nod=0;
    if(faceSel==='auto'&&moodT<=0&&!act){const q=rnd();if(A.m==='cam'&&seen||A.m==='otro'){if(q<.6)say(pick(['sonrisa','sonrisa','sonrisa','guino','risa']),1.3+rnd()*1.6)}else if(A.m==='lado'&&q<.35)say(pick(['pensar','sorpresa','pensar']),1.1+rnd())}}}
  // al mover la cámara, te mira
@@ -28,7 +28,7 @@ function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  A.nod+=dt;const nd=A.nod<.9&&!still?.1*sin(A.nod/.9*T2*1.5)*(1-A.nod/.9):0;
  if(A.w>.01){const q=(u)=>euq(-(A.P+nd)*u*A.w,A.Y*u*A.w,(A.R+A.Y*-.06)*u*A.w,'YXZ');B.neck.quaternion.premultiply(q(.38));B.head.quaternion.premultiply(q(.62));B.neck.updateMatrixWorld(true)}
  // los ojos llegan antes que la cabeza y corrigen lo que falte
- exNow=gesture();A.wk=exNow==='guino'?(A.wk<0?0:A.wk+dt):-1;const wu=A.wk<0?9:A.wk%3.2-.12,wink=wu<0?1:wu<.06?1-wu/.06:wu<.14?0:min(1,(wu-.14)/.08),E=exNow==='guino'?{...EXP.guino,w:1,q:.12+.2*(1-wink),k:.45*(1-wink)}:EXP[exNow]||{},hm_=new THREE.Matrix4().extractRotation(B.head.matrixWorld),T_=fight?to(V(0,0,0).setFromMatrixPosition(RB.head.matrixWorld).add(V(0,1,0)),hm_):(m==='cam'||m==='otro')&&seen?to(eye,hm_):[ty-A.Y,tp-A.P];
+ exNow=gesture();A.wk=exNow==='guino'?(A.wk<0?0:A.wk+dt):-1;const wu=A.wk<0?9:A.wk%3.2-.12,wink=wu<0?1:wu<.06?1-wu/.06:wu<.14?0:min(1,(wu-.14)/.08),E=exNow==='guino'?{...EXP.guino,w:1,q:.12+.2*(1-wink),k:.45*(1-wink)}:EXP[exNow]||{},hm_=new THREE.Matrix4().extractRotation(B.head.matrixWorld),T_=fight?to(V(0,0,0).setFromMatrixPosition(F.rob.B.head.matrixWorld).add(V(0,1,0)),hm_):(m==='cam'||m==='otro')&&seen?to(eye,hm_):[ty-A.Y,tp-A.P];
  let gx=clamp(T_[0]*1.9,-1,1),gy=clamp(T_[1]*1.7,-1,1);if(E.gy!==undefined)gy=E.gy;if(abs(gx-A.gx)>.14||abs(gy-A.gy)>.2){A.gx=gx;A.gy=gy}
  if(!still){if(t>blink+.16)blink=t+1.6+Math.random()*3.6;bl=t>blink?abs((t-blink)/.08-1):1;bl=min(bl,1)}
  const f=FC_.cur,kk_=1-Math.exp(-dt*(fight?26:15));for(const n of FK){const g=n==='gx'?A.gx:n==='gy'?A.gy:E[n]??FACE0[n];f[n]+=(g-f[n])*(n==='gx'||n==='gy'?1-Math.exp(-dt*32):kk_)}f.x=E.x?1:0;
