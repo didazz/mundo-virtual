@@ -22,18 +22,18 @@ function headStep(dt,t){const fight=F&&F.st!=='fuera',A=AT;if(moodT>0)moodT-=dt;
  if(act?.name==='beso'){A.m='cam';A.t=1.5}
  const m=faceSel==='pensar'?'lado':faceSel==='triste'?'abajo':faceSel!=='auto'?'cam':A.m;
  let ty,tp;if((m==='cam'||m==='otro')&&seen){ty=clamp(c[0],-1.15,1.15);tp=clamp(c[1],-.5,.45)}else if(m==='abajo'){ty=A.y*.4;tp=-.42}else{ty=faceSel==='pensar'?.45:A.y;tp=faceSel==='pensar'?.22:A.p}
- const wt=fight?0:A.co?.12:act&&act.out===null?(act.name==='beso'?1:act.name==='baile'?.55:FLIPS.has(act.name)?0:.7):1;A.w+=(wt-A.w)*(1-Math.exp(-dt*9));
+ const wt=fight?0:A.co?.05:act&&act.out===null?(act.name==='beso'?1:act.name==='baile'?.55:FLIPS.has(act.name)?0:.7):1;A.w+=(wt-A.w)*(1-Math.exp(-dt*9));
  // muelle suave: el cuello acompaña y la cabeza llega
  const k=1-Math.exp(-dt*5.5);A.Y+=(ty*.86-A.Y)*k;A.P+=(tp*.8-A.P)*k;A.R+=(A.r*(faceSel==='auto'||faceSel==='sonrisa'?1:.8)-A.R)*(1-Math.exp(-dt*3.2));
- A.nod+=dt;const nd=A.nod<.9&&!still?.1*sin(A.nod/.9*T2*1.5)*(1-A.nod/.9):0;
+ A.nod+=dt;const nd=A.ch>0&&!A.co?.022*sin(t*8.5)*min(1,A.ch):A.nod<.9&&!still?.1*sin(A.nod/.9*T2*1.5)*(1-A.nod/.9):0;
  if(A.w>.01){const q=(u)=>euq(-(A.P+nd)*u*A.w,A.Y*u*A.w,(A.R+A.Y*-.06)*u*A.w,'YXZ');B.neck.quaternion.premultiply(q(.38));B.head.quaternion.premultiply(q(.62));B.neck.updateMatrixWorld(true)}
  // los ojos llegan antes que la cabeza y corrigen lo que falte
  exNow=gesture();A.wk=exNow==='guino'?(A.wk<0?0:A.wk+dt):-1;const wu=A.wk<0?9:A.wk%3.2-.12,wink=wu<0?1:wu<.06?1-wu/.06:wu<.14?0:min(1,(wu-.14)/.08),E=exNow==='guino'?{...EXP.guino,w:1,q:.12+.2*(1-wink),k:.45*(1-wink)}:EXP[exNow]||{},hm_=new THREE.Matrix4().extractRotation(B.head.matrixWorld),T_=fight?to(V(0,0,0).setFromMatrixPosition(F.rob.B.head.matrixWorld).add(V(0,1,0)),hm_):(m==='cam'||m==='otro')&&seen?to(eye,hm_):[ty-A.Y,tp-A.P];
- let gx=clamp(T_[0]*1.9,-1,1),gy=clamp(T_[1]*1.7,-1,1);if(E.gy!==undefined)gy=E.gy;if(abs(gx-A.gx)>.14||abs(gy-A.gy)>.2){A.gx=gx;A.gy=gy}
+ if(A.ojo){const q=to(A.ojo,hm_);T_[0]=q[0];T_[1]=q[1]}let gx=clamp(T_[0]*1.9,-1,1),gy=clamp(T_[1]*1.7,-1,1);if(E.gy!==undefined)gy=E.gy;if(abs(gx-A.gx)>.14||abs(gy-A.gy)>.2){A.gx=gx;A.gy=gy}
  if(!still){if(t>blink+.16)blink=t+1.6+Math.random()*3.6;bl=t>blink?abs((t-blink)/.08-1):1;bl=min(bl,1)}
  const f=FC_.cur,kk_=1-Math.exp(-dt*(fight?26:15));for(const n of FK){const g=n==='gx'?A.gx:n==='gy'?A.gy:E[n]??FACE0[n];f[n]+=(g-f[n])*(n==='gx'||n==='gy'?1-Math.exp(-dt*32):kk_)}f.x=E.x?1:0;
  // se repinta solo cuando cambia; de lejos, en un lienzo cuatro veces menor
- const near=cam.position.distanceTo(hp_)<34,T=FT[near?1:0],P={...f};const L_=labios(fig);if(L_){const w=L_[4];P.m=lerp(P.m,L_[0],w);P.c=lerp(P.c,P.c*.3+L_[1],w);P.t=w>.5?L_[2]:P.t;P.l=L_[3]*w;P.s=lerp(P.s,P.s*.7,w);P.d*=1-.6*w}if(A.bo>.02){P.m=lerp(P.m,1.15,A.bo);P.s*=1-.6*A.bo;P.c=lerp(P.c,-.3,A.bo);P.t=0}else if(A.ch>0){P.m=min(P.m,.1)+.09*max(0,sin(t*12));P.c=P.c*.4-.2+.2*sin(t*6);P.s=.5}if(wink<1)P.w=min(P.w,wink);A.ow=wink;if(bl<1){P.o=min(P.o,P.o*bl);P.w=min(P.w,P.w*bl)}for(const n of FK)P[n]=Math.round(P[n]*40)/40;
+ const near=cam.position.distanceTo(hp_)<34,T=FT[near?1:0],P={...f};const L_=labios(fig);if(L_){const w=L_[4];P.m=lerp(P.m,L_[0],w);P.c=lerp(P.c,P.c*.3+L_[1],w);P.t=w>.5?L_[2]:P.t;P.l=L_[3]*w;P.s=lerp(P.s,P.s*.7,w);P.d*=1-.6*w}if(A.bo>.02){P.m=lerp(P.m,A.bm||1.15,A.bo);P.s*=1-.6*A.bo;P.c=lerp(P.c,-.3,A.bo);P.t=0;P.d*=1-A.bo}else if(A.le>.02){P.m=lerp(P.m,.72,A.le);P.c=lerp(P.c,-.15,A.le);P.t=0;P.s=lerp(P.s,.35,A.le)}else if(A.ch>0&&!(L_&&L_[4]>.2)){const w=min(1,A.ch*1.6),z=t*8.5;P.m=lerp(P.m,.1*max(0,sin(z)),w);P.c=lerp(P.c,-.4+.2*sin(z*.5),w);P.s=lerp(P.s,.35,w);P.j=w*cos(z*.5);P.u=w*(.4*sin(z)-.3);P.h=(A.lado||1)*min(1,A.ch*.7)*(.75+.25*sin(z));P.d=0;P.t=0}if(A.pa>.02){P.o*=1-.55*A.pa;P.w*=1-.55*A.pa;P.q=max(P.q,.25*A.pa)}if(wink<1)P.w=min(P.w,wink);A.ow=wink;if(bl<1){P.o=min(P.o,P.o*bl);P.w=min(P.w,P.w*bl)}for(const n of FK)P[n]=Math.round(P[n]*40)/40;
  const key=FK.map(n=>P[n]).join();if((key!==FC_.key||T!==FC_.T)&&(t-FC_.last>.03||t<FC_.last)){drawFace(T,P);FC_.key=key;FC_.T=T;FC_.last=t;FC_.n=(FC_.n||0)+1;hm.uniforms.map.value=T.t}}
 const FACES=[['auto','Automática'],['sonrisa','Sonreír'],['risa','Reír'],['guino','Guiño'],['sorpresa','Sorpresa'],['pensar','Pensar'],['enfado','Enfado'],['triste','Triste']];
 const fb=document.getElementById('faces');fb.innerHTML=FACES.map(([k,n])=>`<button data-e="${k}" aria-pressed="${k==='auto'}">${n}</button>`).join('');

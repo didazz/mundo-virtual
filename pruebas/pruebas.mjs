@@ -178,34 +178,36 @@ const PRUEBAS = {
     const txt = [];
     for (const cambia of [false, true]) {
       const r = await p.evaluate(c => {
-        const f = figura; let T = 50, k = 0, vaso = 0, burger = 0, salto = 0, donde = '', nan = 0, dentro_ = 0, cual = '', pisan = 0, quien = ''; const prev = {}; f.manual = 1; f.setCine(true); f.duo(true); if (c) f.lleva(); const V = f.V3;
+        const f = figura; let T = 50, k = 0, sirve = 0, brinco = 0, lleva = 0, vaso = 0, burger = 0, salto = 0, donde = '', nan = 0, dentro_ = 0, cual = '', pisan = 0, quien = ''; const prev = {}; f.manual = 1; f.setCine(true); f.duo(true); if (c) f.lleva(); const V = f.V3;
         const mide = q => { const s = f.sit; if (!s) return; const h = f.huesos, m = f.boca(), a = s.acc;
           for (const b of ['hips', 'hand', 'handL', 'head']) { const v = new V().setFromMatrixPosition(h[b].matrixWorld), o = prev[q + b]; if (!isFinite(v.x)) nan++; if (o && v.distanceTo(o) > salto) { salto = v.distanceTo(o); donde = [q, b, s.st, s.t.toFixed(2), a?.k, a?.t.toFixed(2)].join(' '); } prev[q + b] = v; }
-          if (a?.k === 'beber' && a.t > 1.6 && a.t < 2.2) { const g = s.c.vaso, l = g.localToWorld(new V(0, g.h, -g.r)); vaso = Math.max(vaso, l.distanceTo(m)); }
-          if (a?.k === 'morder' && a.t > 1.55 && a.t < 1.58) { const b = s.c.plato.b; burger = Math.max(burger, b.localToWorld(new V(0, .5, -.72 + .34 * a.n0)).distanceTo(m)); } };
+          if (a?.k === 'beber' && a.t > 2 && a.t < 2.8) { const g = s.c.vaso, l = g.localToWorld(new V(0, g.h, -g.r)); vaso = Math.max(vaso, l.distanceTo(m)); }
+          if (a?.k === 'morder' && a.t > 1.74 && a.t < 1.84) { const b = s.c.plato.b, [x, z] = f.MORD[a.n0]; burger = Math.max(burger, b.localToWorld(new V(x, .55, z + .34)).distanceTo(m)); } };
+        // el camarero: la mano va con lo que lleva, nada da saltos y los codos no se van a la espalda
+        const ant = new Map(), camarero = () => { const C = f.NPC.camarero; for (const { o, k: q } of new Set([...C.items || [], ...f.SV.st === 'recoge' ? C.rec : []])) { const p = o.position, a = ant.get(o); if (a && o.visible) brinco = Math.max(brinco, a.distanceTo(p)); if (o.visible) ant.set(o, p.clone()); if (o.st === 'mano') { lleva++; const g = f.conNPC('camarero', () => f.agarre('')); sirve = Math.max(sirve, q === 'vaso' ? g.distanceTo(p.clone().add(new V(0, o.g, 0))) : g.distanceTo(p) - 1.2); } } };
         const W = [{B: f.huesos, fig: f.fig}, {B: f.conEl(() => f.huesos), fig: c ? f.EL.s.fig : f.hfig}, f.NPC.camarero];
-        const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (k % 9 === 0) for (const w of W) { for (const [h, c, G] of f.invade(w, .3)) if (!(/hips/.test(c) && G === 'silla') && h * 10 > dentro_) { dentro_ = +(h * 10).toFixed(1); cual = c + '/' + G; } for (const v of W) if (v.fig !== w.fig && v.fig.position.distanceTo(w.fig.position) < 6) { const [h, c] = f.solapan(w, v); if (h * 10 > pisan) { pisan = +(h * 10).toFixed(1); quien = c; } } } if (fin && fin()) return true; } return !fin; };
+        const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; camarero(); if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (k % 9 === 0) for (const w of W) { for (const [h, c, G] of f.invade(w, .3)) if (!(/hips/.test(c) && G === 'silla') && h * 10 > dentro_) { dentro_ = +(h * 10).toFixed(1); cual = c + '/' + G; } for (const v of W) if (v.fig !== w.fig && v.fig.position.distanceTo(w.fig.position) < 6) { const [h, c] = f.solapan(w, v); if (h * 10 > pisan) { pisan = +(h * 10).toFixed(1); quien = c; } } } if (fin && fin()) return true; } return !fin; };
         const o = {}; f.pideCafe(); o.sentados = corre(45, () => f.SV.d.length === 2 && f.SV.d.every(s => s.st === 'sentado')); o.piden = corre(20, () => f.SV.st === 'pide'); corre(.5); for (const k of ['zumo', 'burger', 'listo']) document.querySelector(`[data-c="p:${k}"]`).click();
-        o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(200, () => d.every(c => (!c.plato || c.b === 5 && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
+        o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(260, () => d.every(c => (!c.plato || c.b === f.MORD.length && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
         o.dentro = f.dentro(); f.levanta(); o.dePie = corre(15, () => !f.sit && !f.conEl(() => f.sit)); f.ir(10, 10); corre(12); o.fuera = !f.dentro(); o.recogido = corre(20, () => !f.SV.st);
-        return {...o, vaso_cm: +(vaso * 10).toFixed(1), burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, dentro_cm: dentro_, cual, pisan_cm: pisan, quien, nan, seg: Math.round(k / 60)};
+        return {...o, vaso_cm: +(vaso * 10).toFixed(1), sirve_cm: +(sirve * 10).toFixed(1), brinco_cm: +(brinco * 10).toFixed(1), lleva, burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, dentro_cm: dentro_, cual, pisan_cm: pisan, quien, nan, seg: Math.round(k / 60)};
       }, cambia);
-      exige(['sentados', 'piden', 'servido', 'acaban', 'dentro', 'dePie', 'fuera', 'recogido'].every(q => r[q]) && !r.nan && r.vaso_cm < 3 && r.burger_cm < 4 && r.salto_cm < 14 && r.dentro_cm < 5 && r.pisan_cm < 8, JSON.stringify(r));
-      txt.push(`${r.seg} s, vaso a ${r.vaso_cm} cm de la boca, ${r.dentro_cm ? `choques de ${r.dentro_cm} cm como mucho` : "nada entra más de 3 cm"}`);
+      exige(['sentados', 'piden', 'servido', 'acaban', 'dentro', 'dePie', 'fuera', 'recogido'].every(q => r[q]) && !r.nan && r.vaso_cm < 3 && r.burger_cm < 4 && r.lleva > 60 && r.sirve_cm < 4 && r.brinco_cm < 7 && r.salto_cm < 14 && r.dentro_cm < 5 && r.pisan_cm < 8, JSON.stringify(r));
+      txt.push(`${r.seg} s, vaso a ${r.vaso_cm} y mordisco a ${r.burger_cm} cm de la boca, el camarero agarra a ${r.sirve_cm} cm, ${r.dentro_cm ? `choques de ${r.dentro_cm} cm como mucho` : "nada entra más de 3 cm"}`);
     }
     return txt.join(' / ');
   },
   // en la heladería: eligen sabor, se lo dan en la mano y se lo comen; al bailar o pasear no se rompe
   async helado(p) {
     const r = await p.evaluate(() => {
-      const f = figura; let T = 50, lejos = 0, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
-      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; const h = f.held, u = h && h.t > 0 ? h.t % 3.1 : 0; if (u > 1.2 && u < 1.8 && !f.actual() && h.n < 6) { const c = [1.62, 1.45, 1.2, .98, .72, .5][h.n]; lejos = Math.max(lejos, h.G.localToWorld(new V(0, c, 0)).distanceTo(f.boca()) - .5); } if (fin && fin()) return true; } return !fin; };
+      const f = figura; let T = 50, lejos = 0, lam = 0, min = 9, nb = 0, prevN = 0, k = 0; const V = f.V3; f.manual = 1; f.setCine(true); f.duo(true);
+      const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; const h = f.held, u = h ? h.c || 0 : 0; if (h && !f.actual() && h.a > .99) { const L = f.LAM[Math.min(h.n, 8)], p = h.G.localToWorld(new V(0, L[0], -L[1])); if (h.n < f.NLAM) { if (u > 1.2 && u < 1.6) lejos = Math.max(lejos, p.distanceTo(f.boca())); const g = f.lenguaDe(f.fig); if (g.visible && u > 1.1 && u < 1.7) { lam++; min = Math.min(min, g.localToWorld(new V(0, 0, .42)).distanceTo(p)); } } else if (u > 1.32 && u < 1.4) { nb++; lejos = Math.max(lejos, p.distanceTo(f.boca())); } } if (fin && fin()) return true; } return !fin; };
       const o = {}; f.pideHelado(); o.llegan = corre(40, () => f.HE_.st === 'elige'); document.querySelector('[data-c="s:choco"]').click(); o.dados = corre(40, () => f.HE_.st === ''); o.dos = !!f.held && f.held.s === 'choco' && !!f.conEl(() => f.held);
-      f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(60, () => !f.held && !f.conEl(() => f.held));
-      return {...o, boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
+      f.ir(20, 20); corre(5); f.play('salto'); corre(3); o.acaban = corre(90, () => !f.held && !f.conEl(() => f.held));
+      return {...o, lam, nb, lengua_cm: +(min * 10).toFixed(1), boca_cm: +(lejos * 10).toFixed(1), seg: Math.round(k / 60)};
     });
-    exige(r.llegan && r.dados && r.dos && r.acaban && r.boca_cm < 5, JSON.stringify(r));
-    return `en ${r.seg} s, a ${r.boca_cm} cm de la boca`;
+    exige(r.llegan && r.dados && r.dos && r.acaban && r.lam > 60 && r.nb > 3 && r.lengua_cm < 2.5 && r.boca_cm < 6, JSON.stringify(r));
+    return `en ${r.seg} s, la lengua llega a ${r.lengua_cm} cm del helado`;
   },
   // la cámara de cine no corta ni cambia de sentido de golpe: ni paseando, ni con acrobacias, ni peleando
   async camara(p) {

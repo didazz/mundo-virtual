@@ -1,7 +1,7 @@
 /* ---------- cara pintada por parámetros y proyectada sobre la cabeza ----------
  o/w párpado izq./der. (0 cerrado, 1 abierto) · q párpado inferior · b cejas arriba · a cejas: 1 enfado, -1 pena · k ceja suelta
  s sonrisa · m boca abierta · c ancho de boca · t dientes apretados · d media sonrisa · l lengua en los dientes · x ojos en cruz · gx,gy mirada */
-const FACE0={o:1,w:1,q:0,b:0,a:0,k:0,s:.55,m:0,c:0,t:0,d:0,l:0,x:0,gx:0,gy:0},FK=Object.keys(FACE0);
+const FACE0={o:1,w:1,q:0,b:0,a:0,k:0,s:.55,m:0,c:0,t:0,d:0,l:0,x:0,j:0,u:0,h:0,gx:0,gy:0},FK=Object.keys(FACE0);
 const EXP={normal:{},sonrisa:{s:1,m:.62,q:.12,b:.1,c:.25},risa:{o:.02,w:.02,q:.85,b:.45,s:1.15,m:1.05,c:.35},guino:{w:.02,q:.25,b:.2,k:.5,s:1,m:.3,d:.6,c:.1},sorpresa:{o:1.28,w:1.28,b:1.1,s:.05,m:1.3,c:-1.0},enfado:{o:.78,w:.78,q:.2,a:1,b:-.35,s:-.55,c:-.2},
  esfuerzo:{o:.8,w:.8,q:.3,a:1,b:-.3,s:-.1,m:.55,t:1,c:.1},dolor:{o:.03,w:.03,q:.45,a:-.35,b:-.4,s:-.7,m:.5,t:1},triste:{o:.72,w:.72,a:-1,b:.15,s:-.95,c:-.3,gy:-.5},pensar:{o:.85,w:.95,k:.9,b:.1,s:.1,d:.8,c:-.4},reto:{o:.72,w:.72,q:.25,a:.65,k:.5,s:.6,d:.9},ko:{x:1,a:-.5,b:.3,s:-.4,m:.75,c:-.5}};
 const mkFace=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const t=new THREE.CanvasTexture(c);t.anisotropy=8;return{c,g:c.getContext('2d'),t,W,H}};
@@ -30,6 +30,9 @@ function drawFace(T,f){const{g,W,H,t}=T;g.setTransform(1,0,0,1,0,0);g.clearRect(
   g.restore()}
  line(new Path2D('M-.085 -.355C-.06 -.375 -.045 -.365 -.03 -.375C-.01 -.392 .01 -.392 .03 -.375C.045 -.365 .06 -.375 .085 -.355'),'rgba(130,55,45,.9)',.015);
  line(new Path2D('M.055 -.02C.07 -.12 .08 -.2 .1 -.26'),'rgba(190,105,75,.45)',.014);
+ // carrillo lleno
+ if(abs(f.h)>.05){const s=Math.sign(f.h),w=abs(f.h);g.save();g.scale(s,1);const b=g.createRadialGradient(.45,-.5,0,.45,-.5,.2);b.addColorStop(0,`rgba(255,232,212,${.6*w})`);b.addColorStop(1,'rgba(255,232,212,0)');g.fillStyle=b;g.fillRect(.2,-.75,.5,.5);line(new Path2D('M.6 -.42C.64 -.56 .54 -.7 .4 -.71'),`rgba(150,70,50,${.65*w})`,.016);line(new Path2D('M.285 -.47C.27 -.52 .275 -.58 .3 -.62'),`rgba(150,70,50,${.55*w})`,.013);g.restore()}
+ g.save();g.translate(f.j*.03,f.u*.022);
  // boca: comisuras, línea superior y profundidad
  const S_=clamp(f.s,-1,1.2),cw=clamp(.205+.045*max(0,S_)+.09*f.c,.085,.29),cyL=-.587+.045*S_+.035*f.d,cyR=-.587+.045*S_-.012*f.d,yu=-.57-.022*S_,dp=max(0,f.m)*(.165+.05*max(0,-f.c)),mx=(x,y,x1,y1,x2,y2,X,Y)=>[x,y,x1,y1,x2,y2,X,Y];
  const top=[-cw,cyR,-cw*.5,yu,cw*.5,yu,cw,cyL],yb=yu-dp*1.28-.002;
@@ -46,5 +49,5 @@ function drawFace(T,f){const{g,W,H,t}=T;g.setTransform(1,0,0,1,0,0);g.clearRect(
  line(bz(top),'rgba(60,18,28,.9)',f.m<.05?.016:.012);
  const cr=.028*(S_<0?-1:1);line(new Path2D(`M${-cw-.035} ${cyR+cr}Q${-cw-.018} ${cyR+.002} ${-cw} ${cyR}M${cw+.035} ${cyL+cr}Q${cw+.018} ${cyL+.002} ${cw} ${cyL}`),INK,.015);
  line(new Path2D(`M-.05 ${lb+.037}C-.02 ${lb+.03} .03 ${lb+.03} .06 ${lb+.038}`),he?'rgba(255,225,220,.25)':'rgba(255,225,220,.8)',.012);line(new Path2D(`M-.08 ${lb-.045}C-.03 ${lb-.06} .03 ${lb-.06} .08 ${lb-.045}`),'rgba(170,85,65,.55)',.012);
- t.needsUpdate=true}
+ g.restore();t.needsUpdate=true}
 

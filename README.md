@@ -7,10 +7,11 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 - **Tienen vida propia.** Les dices qué hacer («id al cine y luego a bailar») y ellos ponen el camino, los gestos y la conversación. Si no les dices nada, deciden solos según lo que les apetece (hambre, cansancio, aburrimiento), sus gustos y lo que ya han hecho. Se proponen planes, no siempre están de acuerdo, a veces discuten y hacen las paces. Puedes intervenir en cualquier momento.
 - **Ella y él**, con el mismo esqueleto. Los dos hacen exactamente lo mismo; solo cambia el aspecto. Llevas a uno y el otro le acompaña: pasea a su lado, conversa por turnos, baila al compás y mira las peleas.
 - **Un parque fijo:** plaza con fuente, cuatro caminos, paseo circular, bancos, farolas, arboledas, un parterre, un café, una heladería, un cine al aire libre y una pista de baile. Te puedes sentar en cualquier banco.
-- **Café:** se entra, se elige mesa y se sientan. El camarero toma nota, prepara el pedido y lo trae en la bandeja: café, zumo, refresco y hamburguesa con patatas. Se bebe, se muerde y se acaba de verdad.
-- **Heladería:** cuatro sabores; se lo comen a lametones, quietos o paseando.
+- **Café:** se entra, se elige mesa y se sientan. El camarero toma nota, prepara el pedido lo lleva en la bandeja con las dos manos, lo sirve plato a plato y luego recoge: café, zumo, refresco y hamburguesa con patatas. Cada mordisco deja su hueco, caen migas, mastican, y el zumo baja con el vaso inclinado.
+- **Heladería:** cuatro sabores; lo lamen de abajo arriba, la bola se va gastando y al final se comen el barquillo a mordiscos.
 - **Cine:** tres películas cortas dibujadas por código; las comentan mientras las ven y al salir.
 - **Baile:** el suelo se enciende y suena la música, al compás.
+- **Primeros planos:** la cámara se acerca a quien come o bebe.
 - **Mapa:** se ve dónde están, hacia dónde miran y qué hay en cada sitio; se señala un punto y van.
 - **Andar y correr** hacia donde tocas, buscando el camino entre los obstáculos.
 - **Movimientos:** saltar, volteretas, mortales, rueda, pino, golpes, patadas, bailar, pirueta y lanzar un beso.

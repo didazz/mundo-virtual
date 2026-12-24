@@ -31,11 +31,11 @@ const deAqui=(x,y,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),fig.rotation.y).add(fig.p
 const PLATO=[.35,1.05],BEBE=[-2.05,.75],REPOSO=[1.75,.1],ABIERTA=[.15,.18,.22,.2],COGE=[.5,.52,.56,.6],PINZA=[.62,.75,.85,.75],ABAJO=V(0,-1,.1);
 const tramo=(t,L)=>{let i=0;while(i<L.length-2&&t>L[i+1][0])i++;return L[i][1].clone().lerp(L[i+1][1],ss(L[i][0],L[i+1][0],t))};
 // paso directo a un punto, sin buscar camino: para los últimos pasos y para los empleados
-function paso(x,z,dt,v=1,Df){const P=fig.position,dx=x-P.x,dz=z-P.z,D=hypot(dx,dz),e=wrap(Math.atan2(dx,dz)-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-6*dt,6*dt));wm=min(1,wm+dt/.35);const m=ss(0,1,wm);AMP+=((clamp(.8+(Df??D)*.14,.8,min(1.9*v,Df?zancada(P,Math.atan2(dx,dz),spd):9))*(1-.8*ss(.4,1.4,abs(e))))-AMP)*(1-Math.exp(-dt*6));RUN=0;const cy=lerp(.8,.86,AMP/MAXA);spd=2*AMP/.6/cy*m;phase+=dt/cy;const s=min(D,spd*dt);if(D>.01){P.x+=dx/D*s;P.z+=dz/D*s}return D-s}
+function paso(x,z,dt,v=1,Df){const P=fig.position,dx=x-P.x,dz=z-P.z,D=hypot(dx,dz),e=wrap(Math.atan2(dx,dz)-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-(fig.giro||6)*dt,(fig.giro||6)*dt));wm=min(1,wm+dt/.35);const m=ss(0,1,wm);AMP+=((clamp(.8+(Df??D)*.14,.8,min(1.9*v,Df?zancada(P,Math.atan2(dx,dz),spd):9))*(1-.8*ss(.4,1.4,abs(e))))-AMP)*(1-Math.exp(-dt*6));RUN=0;const cy=lerp(.8,.86,AMP/MAXA);spd=2*AMP/.6/cy*m;phase+=dt/cy;const s=min(D,spd*dt);if(D>.01){P.x+=dx/D*s;P.z+=dz/D*s}return D-s}
 // lo mismo, en cualquier lugar: busca el camino, espera si hay alguien delante y se arrima hasta m de las piezas. Devuelve si ya ha llegado
 function camina(x,z,dt,m=1.3){const P=fig.position,D=hypot(x-P.x,z-P.z),cerca=D<3.4,wp=cerca?[x,z]:toward(P,[x,z],dt);if(D<.06)return true;const a=Math.atan2(wp[0]-P.x,wp[1]-P.z),o=gente().find(o=>{const dx=o.x-P.x,dz=o.z-P.z,d=hypot(dx,dz);return d<5.2&&(dx*sin(a)+dz*cos(a))/d>.45});
  const E=camina.e??=new WeakMap(),e=E.get(fig)||{w:0,q:0};E.set(fig,e);if(o){e.w+=dt;if(e.w<3){para(dt);return false}}else e.w=max(0,e.w-dt*.3);
- const px=P.x,pz=P.z;paso(...wp,dt,1,D);[P.x,P.z]=sinPisar(...fueraDe(P.x,P.z,cerca?m:2.3));e.q=hypot(P.x-px,P.z-pz)<dt*.4&&wm>.9?e.q+dt:0;return cerca&&e.q>.4}
+ const px=P.x,pz=P.z;paso(...wp,dt,1,D);[P.x,P.z]=sinPisar(...fueraDe(P.x,P.z,cerca?m:2.3));{const d=hypot(P.x-px,P.z-pz),x=max(9,spd*1.3)*dt;if(d>x){P.x=px+(P.x-px)*x/d;P.z=pz+(P.z-pz)*x/d}}e.q=hypot(P.x-px,P.z-pz)<dt*.4&&wm>.9?e.q+dt:0;return cerca&&e.q>.4}
 const para=dt=>{wm=max(0,wm-dt/.35);spd=0;if(!wm){phase=.3;AMP=.4}},gira=(a,dt,v=5)=>{const e=wrap(a-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-v*dt,v*dt));return abs(e)<v*dt+.01};
 const sentada=(e,k=0)=>{const s=fig.scale.x,hy=(SILLA_Y+.05)/s+.88-9,b=sin(PI*clamp(e,0,1));return flat_({...N,h:[0,hy*ss(.12,1,e),-MESA.C*ss(0,.85,e)],s:[.1*e+.42*b,0,0],r:[.03*e+.22*b,0,0],n:[-.25*b-.03*e+k,0,0],...X2('f',[lerp(.95,.78,e),0,lerp(0,-.1,e)]),...X2('o',[0,.18])})};
 // pasos laterales: cada pie se queda clavado mientras el otro cruza el aire. lx: hacia qué lado del cuerpo va
@@ -47,7 +47,7 @@ function sitLibre(t,dt){const s=sit,P=fig.position;greet=0;facing=null;s.t+=dt;c
  if(fig===LEAD&&(dest||hold||keys.size)&&s.st==='sentado'&&(!hold||performance.now()-t1>250)){s.ir=dest||null;fin('sube')}dest=null;
  if(s.st==='entra'){const D=hypot(P.x-s.p[0],P.z-s.p[1]);if(D>.12&&s.t<3)paso(...s.p,dt,.8);else{para(dt);if(gira(s.yaw,dt)&&!wm)fin('baja')}pose(0,0,t,ss(0,1,wm),phase);return}
  let e=1,w=1;if(s.st==='baja'){e=s.t/.95;w=ss(0,.25,s.t);if(e>=1)fin('sentado')}if(s.st==='sube'){e=1-s.t/.9;w=ss(.9,.65,s.t);if(e<=0){const ir=s.ir,l=s.luego;LIBRE.delete(fig);sit=null;wm=0;if(ir)go(...ir);l?.();pose(0,0,t,0,phase);return}}
- pose(0,0,t,0,phase);e=clamp(e,0,1);AT.co=AT.bo=0;mixIn(sentada(e),0,w);fig.updateMatrixWorld(true);const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*(Z?6:4)));s.hab=(s.hab||0)+((AT.sp?.6:0)-(s.hab||0))*(1-Math.exp(-dt*5));
+ pose(0,0,t,0,phase);e=clamp(e,0,1);calma();mixIn(sentada(e),0,w);fig.updateMatrixWorld(true);const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*(Z?6:4)));s.hab=(s.hab||0)+((AT.sp?.6:0)-(s.hab||0))*(1-Math.exp(-dt*5));
  if(s.mz>.02)for(const f of['','L']){const x=f?.95:-.95,h=f?0:s.hab;mano(f,deAqui(x,5.75+h*(2.6+.5*sin(t*4)),-1.15+.7*h),ABAJO.clone().lerp(V(.6,.6,-.3),h*1.5),ABIERTA,s.mz)}}
 // se sientan los dos en estos sitios; el tercero de la lista vale para el que vaya solo
 function sientate(A){const L=[LEAD,MATE].slice(0,duo?2:1).map((f,i)=>({f,p:A[i].p,a:A[i]})),w=llega(L);cada(i=>{const{f,a}=L[i],s={M:{libre:1,cine:a.cine,G:a.G,s:[]},s:1,yaw:a.yaw,p:a.p,st:'va',t:0,f,c:{b:0,p:0}};dest=null;LIBRE.set(f,s);cita={x:a.p[0],z:a.p[1],yaw:a.yaw,espera:w[i],sit:s}})}
@@ -67,27 +67,18 @@ function sitStep(t,dt){if(sit.M.libre){sitLibre(t,dt);return}const s=sit,m=s.M,o
  e=clamp(e,0,1);if(s.st==='sentado')quieto();
  let k=0;const A=s.acc;if(s.st==='sentado'){if(!A)elige(dt);else A.t+=dt}
  const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*(Z?6:3)));
- const D_=A&&s.st==='sentado'?GESTO[A.k]:null;if(D_){k=D_.n?.(A.t)||0}AT.co=0;AT.bo=0;AT.ch=max(0,(AT.ch||0)-dt);
+ const D_=A&&s.st==='sentado'?GESTO[A.k]:null;calma();AT.pa=0;AT.ch=max(0,(AT.ch||0)-dt);
  mixIn(sentada(e,k),0,w);fig.updateMatrixWorld(true);
  const hab=AT.sp?.5:0;s.hab=(s.hab||0)+(hab-(s.hab||0))*(1-Math.exp(-dt*5));
  const H={R:[deAqui(-REPOSO[0]+.5*s.hab,MESA.y+.17+s.hab*(1.5+.5*sin(t*4)),REPOSO[1]+.6*s.hab),ABAJO.clone().lerp(V(.6,.6,-.3),s.hab*1.6),ABIERTA],L:[deAqui(REPOSO[0],MESA.y+.17,REPOSO[1]),ABAJO,ABIERTA]};
- if(D_){D_.f(A.t,H,s,dt);if(A.t>=D_.T){s.acc=null;s.ocio=.5+rnd()*1.6}}
+ if(D_){D_.f(A.t,H,s,dt);if(A.t>=D_.T){s.acc=null;s.ocio=.3+rnd()*1.1}}
  if(s.bl>0){s.bl=max(0,s.bl-dt*2);for(const f in H)H[f][0].lerp(s.de[f],ss(0,1,s.bl))}s.uh={R:H.R[0].clone(),L:H.L[0].clone()};
  if(s.mz>.02)for(const f of['','L']){const[T,p,c]=H[f||'R'];mano(f,T,p,c,s.mz)}}
 // lo que hay delante de cada uno
 const agarraVaso=c=>deAqui(BEBE[0],MESA.y+c.vaso.g,BEBE[1]),PLA=(dx,y,dz=0)=>deAqui(PLATO[0]+dx,MESA.y+y,PLATO[1]+dz);
 const alza=(M,c,th)=>{const V_=c.vaso,g=V_.g,u=V(0,cos(th),-sin(th)),b=V(0,-sin(th),-cos(th));const o=V(0,0,.04).addScaledVector(u,-(V_.h-g)).addScaledVector(b,-V_.r);return M.add(o.applyAxisAngle(V(0,1,0),fig.rotation.y))};
-const GESTO={
- beber:{T:3.6,n:t=>-.16*ss(1.3,1.7,t)*ss(2.6,2.2,t),f(t,H,s,dt){const c=s.c,r=H.R[0],g=agarraVaso(c),lleno=c.vaso.nivel??1,th=(.45+.75*(1-lleno))*ss(1.15,1.6,t)*ss(2.6,2.2,t),q=alza(boca(),c,th),alto=g.clone().lerp(q,.5).add(V(0,.5,0));
-  H.R=[tramo(t,[[0,r],[.5,g],[.65,g],[1.0,alto],[1.35,q],[2.3,q],[2.7,alto],[3.05,g],[3.15,g],[3.6,r]]),V(.85,.05,-.45),t>.35&&t<3.2?COGE:ABIERTA];AT.co=t>.7&&t<2.7?1:0;AT.bo=.22*ss(1.1,1.35,t)*ss(2.4,2.2,t);
-  c.vaso.mano=t>.58&&t<3.08;c.vaso.th=th;if(t>1.55&&t<2.25){c.vaso.nivel=max(0,(c.vaso.nivel??1)-dt*.36)}if(t>2.7&&!s.acc.ya){s.acc.ya=1;say('sonrisa',1.2)}}},
- morder:{T:4.3,n:t=>.1*ss(1,1.35,t)*ss(1.8,1.6,t),f(t,H,s){const c=s.c,B_=c.plato.b,n=s.acc.n0??=c.b,av=B_.av=max(0,BZ(n)+.4),M=boca(),fz=V(0,0,1).applyAxisAngle(V(0,1,0),fig.rotation.y),en=PLA(.5,.18+.5),q=M.clone().addScaledVector(fz,-BZ(n)-(t<1.62?.3*ss(1.35,1.55,t):.05)).add(V(0,-.02,0)),pecho=M.clone().addScaledVector(fz,1.5).add(V(0,-1.5,0)),o=tramo(t,[[0,en],[.65,en],[1.35,q],[1.62,q],[2.1,pecho],[3.2,pecho],[3.8,en],[4.3,en]]),g=(x)=>o.clone().add(V(x*.8,0,.1+av).applyAxisAngle(V(0,1,0),fig.rotation.y)),k=ss(0,.5,t)*ss(4.3,3.9,t);
-  H.R=[H.R[0].lerp(g(-1),k),V(1,0,-.1),COGE];H.L=[H.L[0].lerp(g(1),k),V(-1,0,-.1),COGE];B_.mano=t>.58&&t<3.85;B_.o=o;AT.co=t>.7&&t<1.9?1:0;AT.bo=ss(.95,1.3,t)*ss(1.66,1.56,t);
-  if(t>1.58&&!s.acc.ya){s.acc.ya=1;c.b=n+1;if(c.b<5)B_.pon(c.b);else B_.visible=false;AT.ch=1.9;}if(c.b>=5){const u=ss(1.62,2.2,t);H.R[0].lerp(deAqui(-REPOSO[0],MESA.y+.17,REPOSO[1]),u);H.L[0].lerp(deAqui(REPOSO[0],MESA.y+.17,REPOSO[1]),u);if(t>2.3)s.acc.t=9}}},
- patata:{T:2.5,n:t=>.04*ss(.8,1.1,t)*ss(1.7,1.5,t),f(t,H,s){const c=s.c,r=H.R[0],fz=V(0,0,1).applyAxisAngle(V(0,1,0),fig.rotation.y),g=PLA(-.72,1.5,.1),q=boca().addScaledVector(fz,.62).add(V(0,-.12,0));
-  H.R=[tramo(t,[[0,r],[.5,g],[.62,g],[1.15,q],[1.5,q],[2.1,r],[2.5,r]]),V(.7,-.5,-.3),t>.45&&t<1.6?PINZA:ABIERTA];c.pinza=t>.55&&t<1.4;AT.co=t>.7&&t<1.6?1:0;AT.bo=.6*ss(.95,1.15,t)*ss(1.45,1.38,t);if(t>.55&&!s.acc.ya){s.acc.ya=1;c.p--;c.plato.p.quedan(c.p)}if(t>1.4&&!s.acc.b){s.acc.b=1;AT.ch=1}}}};
-const puede={beber:c=>c&&c.vaso&&c.vaso.st==='mesa'&&(c.vaso.nivel??1)>.02,morder:c=>c&&c.plato&&c.plato.st==='mesa'&&c.b<5,patata:c=>c&&c.plato&&c.plato.st==='mesa'&&c.p>0};
-function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:0};return}}if(s.ocio>0||AT.sp||CH.on||CH.sig||SV.habla)return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:0}}else s.ocio=1}
+const puede={beber:c=>c&&c.vaso&&c.vaso.st==='mesa'&&(c.vaso.nivel??1)>.02,morder:c=>c&&c.plato&&c.plato.st==='mesa'&&c.b<MORD.length,patata:c=>c&&c.plato&&c.plato.st==='mesa'&&c.p>0};
+function elige(dt){const s=sit,c=s.c;s.ocio=(s.ocio??1)-dt;const q=SV.st==='sirve'?null:s.quiere;if(q){s.quiere=null;if(puede[q](c)){s.acc={k:q,t:primerPlano(fig,GESTO[q].T+1.2)?-1.4:0};return}}if(s.ocio>0||AT.sp||CH.on&&(CH.who===+(fig!==LEAD)||CH.t>1)||CH.sig||SV.habla||SV.st==='sirve')return;const L=['morder','morder','patata','patata','beber'].filter(k=>puede[k](c)&&(k!==s.ult||k==='patata'));const k=L.length?pick(L):['beber','morder','patata'].find(k=>puede[k](c));if(k){s.ult=k;s.acc={k,t:primerPlano(fig,GESTO[k].T+1.6)?-1.8:0}}else s.ocio=1}
 
 /* ---------- ir a un sitio concreto ---------- */
 function citaStep(dt){const c=cita,P=fig.position,D=hypot(P.x-c.x,P.z-c.z);if(fig===LEAD&&(hold||keys.size)){cancela();return}
@@ -107,7 +98,7 @@ const SV={st:'',t:0,d:[],habla:0,ped:null},CARTA={cafe:['Café','un café'],zumo
 const nuevo=()=>({beb:null,com:null}),llega=(L,yaw)=>{const e=L.map(l=>hypot(l.f.position.x-l.p[0],l.f.position.z-l.p[1]));return e.map((d,i)=>L.length>1&&(d>e[1-i]||d===e[1-i]&&i)?max(0,1.7-(d-e[1-i])/9):0)};
 function pideCafe(M){if(F||sit||cita)return;if(busy())stopAct();if(SV.st==='recoge')limpia(true);const P=LEAD.position,[a,b]=cafeIn(P.x,P.z);M??=dentro?MESAS.reduce((x,y)=>abs(y.x-a)<abs(x.x-a)?y:x):MESAS[0];SV.M=M;SV.st='van';SV.t=0;SV.d=[];SV.luego=null;HE_.st='';
  const L=[{f:LEAD,s:a<=M.x?-1:1}];if(duo)L.push({f:MATE,s:-L[0].s});for(const l of L)l.p=cafeAt(M.x+l.s*MESA.E,M.z-LADO);const w=llega(L);cada(i=>{const l=L[i],s={M,s:l.s,st:'va',t:0,f:l.f,c:{b:0,p:NPAT}};SV.d.push(s);dest=null;cita={x:l.p[0],z:l.p[1],yaw:CAFE.ry-s.s*HALF,espera:w[i],sit:s}});carta()}
-function levanta(luego){if(sit?.M.libre){alzaos(luego);return}if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;AT.co=AT.bo=0;AT.sp=0;if(sit.st==='entra'||sit.st==='gira'){sit.p0=[fig.position.x,fig.position.z];sit.st='sale';sit.t=0}else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
+function levanta(luego){if(sit?.M.libre){alzaos(luego);return}if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;calma();AT.sp=0;if(sit.st==='entra'||sit.st==='gira'){sit.p0=[fig.position.x,fig.position.z];sit.st='sale';sit.t=0}else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
 const quita=c=>{for(const k of['vaso','plato'])if(c[k]){S.remove(c[k]);c[k]=null}if(c.fr){S.remove(c.fr);c.fr=null}};
 function limpia(ya){for(const s of SV.d)quita(s.c);SV.d=[];if(ya)SV.st=''}
 // el pedido; sin decir nada en un rato, pide lo de siempre
@@ -121,8 +112,17 @@ function carta(){let L=[];const c=sit&&sit.c;if(HE_.st==='elige')L=Object.entrie
  const h=L.map(([k,n,c=''])=>`<button data-c="${k}" class="${c}">${n}</button>`).join('');if(h===cartaDe&&cb_.hidden===!h)return;cartaDe=h;cb_.innerHTML=h;const o=cb_.hidden;cb_.hidden=!h;if(o!==cb_.hidden||h)size()}
 cb_.onclick=e=>{const c=e.target.dataset.c;if(!c)return;const[a,k]=c.split(':');if(a==='p')encargo(k);else if(a==='s')sabor(k);else if(a==='g'&&sit)sit.quiere=k;else if(k==='adios'){levanta();if(sit)sit.ir=cafeAt(CAFE.puerta-3,19)}else if(k==='otra'){SV.st='llama';SV.t=0;di(LEAD,'¡Camarero!',1.6)}carta()};
 const enMesa=(s,x,y,z)=>{const v=V(x,0,z).applyAxisAngle(V(0,1,0),s.M.ry-s.s*HALF),p=s.M.at(s.M.x+s.s*MESA.D,s.M.z);return v.add(V(p[0],y,p[1]))};
-const bandeja=pieza([[cil(1.6,1.6,.14,0,0,0,28),'#cbd5de'],[new THREE.TorusGeometry(1.6,.08,6,28).rotateX(HP),'#8b93a8']],{ink:COMI}),libreta=pieza([[caja(.85,1.15,.08,0,0,0),'#fffdf6'],[caja(.9,.2,.12,0,.5,0),'#d8392f']],{ink:COMI});bandeja.visible=libreta.visible=false;S.add(bandeja,libreta);
+const bandeja=pieza([[cil(1,1,.12,0,0,0,40).scale(3,1,2.1),'#cbd5de'],[new THREE.TorusGeometry(1,.035,6,44).rotateX(HP).scale(3,2.6,2.1).translate(0,.06,0),'#8b93a8']],{ink:COMI}),libreta=pieza([[caja(.85,1.15,.08,0,0,0),'#fffdf6'],[caja(.9,.2,.12,0,.5,0),'#d8392f']],{ink:COMI});bandeja.visible=libreta.visible=false;S.add(bandeja,libreta);
 const DOBLA=flat_({...ST_,h:[0,-.7,-.7],r:[.42,0,0],s:[.55,0,0],n:[-.35,0,0],...X2('f',[1.0,0,0]),Rf:[1.0,0,-.7],Lf:[.95,0,.5]});
+// inclinado para servir: el hombro derecho va delante y el izquierdo se queda atrás con la bandeja
+const SIRVE=flat_({...ST_,h:[0,-.6,-.6],r:[.36,.4,0],s:[.5,.3,0],n:[-.25,-.55,0],...X2('f',[1.0,0,0]),Rf:[1.0,0,-.7],Lf:[.95,0,.5]});
+// y más estirado, para lo que queda al otro lado de la mesa
+const ESTIRA=flat_({...ST_,h:[-.15,-.95,.25],r:[.5,.5,0],s:[.62,.4,0],n:[-.4,-.6,0],...X2('f',[1.0,0,0]),Rf:[1.0,0,-.7],Lf:[.95,0,-1.1]});
+// la bandeja respecto al camarero: sitio, giro y dónde va cada mano (respecto a la bandeja)
+const BAND={barra:[V(0,9.86,3.9),euq(0,0,0),V(2.65,.02,-.95),V(-.8,.5,.1)],dos:[V(0,10.35,3.3),euq(0,0,0),V(2.62,-.02,-.95),V(-.8,.5,.1)],lado:[V(2.95,9.7,1.75),euq(0,HP,0),V(0,-.12,0),V(0,1,.1)],brazo:[V(2.05,9.75,.35),euq(HP,0,HP,'YXZ'),V(.12,-1.75,.1),V(-1,0,0)]};
+const hueco=(k,i)=>k==='plato'?V(i?-1.42:1.42,.08,-.18):V(0,.08,i?-1.42:1.2),enBandeja=(k,i)=>hueco(k,i).applyQuaternion(bandeja.quaternion).add(bandeja.position);
+const cogeA=(k,o,p)=>k==='vaso'?[p.clone().add(V(0,o.g,0)),V(.85,.05,-.2)]:[p.clone().add(V(-.75,.2,-.95).applyAxisAngle(V(0,1,0),fig.rotation.y)),V(.45,.75,.35)];
+const tira=C=>{for(const i of C.items||[])S.remove(i.o);C.items=[]};
 const _pv=new THREE.Matrix4(),_fr=new THREE.Frustum(),_sf=new THREE.Sphere(V(0,0,0),13);
 function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.position.z-CAFE.z)>95&&!SV.st&&!HE_.st;_pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_fr.setFromProjectionMatrix(_pv);for(const k in NPC){const P=NPC[k].G.position;_sf.center.set(P.x,9,P.z);NPC[k].G.visible=!lej&&_fr.intersectsSphere(_sf)}
  if(SV.luego&&!cita&&!sit){const{a,p}=SV.luego;if(hypot(LEAD.position.x-p[0],LEAD.position.z-p[1])<4){SV.luego=null;dest=null;hazlo(a)}else if(!dest||hypot(dest[0]-p[0],dest[1]-p[1])>4)SV.luego=null}
@@ -141,31 +141,48 @@ function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.p
  for(const k in NPC){const N_=NPC[k];swap(N_,()=>{lt=t;peer={B:LEAD===ELLA?HERB:HB,fig:LEAD};AT.sp=quien&&quien.G===fig?1:0;if(cerca_()&&AT.m!=='cam'){AT.m='otro';AT.t=.5}k==='camarero'?camarero(dt,t):heladera(dt,t);unclip(ARM,dt)})}
  heladoStep(dt);helados()}
 const cerca_=()=>hypot(LEAD.position.x-fig.position.x,LEAD.position.z-fig.position.z)<26;
-function camarero(dt,t){const C=NPC.camarero,s=SV.st,va=['viene','sirve','recoge'].includes(s)?1:s==='vaBarra'||s==='vuelve'||s===''||s==='comen'||s==='seVan'||s==='van'?-1:0,M=SV.M||MESAS[0];
- if(C.st!==s){if(va&&(C.va!==va||C.M!==M)){C.meta=va>0?M.at(M.x,M.z-MESA.R-1.75):cafeAt(...colBarra);C.va=va;C.M=M}C.st=s;C.t=0;C.n=0}
- C.t+=dt;let fin=true;fig.toca=['sirve','recoge'].includes(s)&&C.dob>.05?[M.G]:s==='prepara'?[BARRA]:null;if(C.meta&&!camina(...C.meta,dt))fin=false;else{C.meta=null;const g=gira(CAFE.ry,dt);para(dt);fin=g&&!wm}
- const sal=x=>{SV.st=x;SV.t=0;C.t=0;C.n=0};let dob=0,TL=null,TR=null,lib=false;const bd=C.band||0;
- if(fin){if(s==='viene'){di(fig,SV.ya?'¿Algo más?':'¡Hola! ¿Qué os pongo?',3);SV.ya=1;SV.ped=null;SV.esp=0;SV.d.forEach(s=>s.c&&0);sal('pide');say('sonrisa',3)}
-  else if(s==='vaBarra'){sal('prepara')}
-  else if(s==='prepara'){TR=[deAqui(-1+.7*sin(t*5),10.1+.5*abs(sin(t*7)),2.3+.4*cos(t*5)),V(.3,-1,0),COGE];TL=[deAqui(1.1+.5*sin(t*6+1),10.1+.3*abs(cos(t*6)),2.4),V(-.3,-1,0),COGE];
-   if(C.t>3.2){C.items=[];for(const d of SV.d){const q=d.c.q;if(q.beb){d.c.vaso=vaso(q.beb);S.add(d.c.vaso);C.items.push([d,'vaso'])}if(q.com){d.c.plato=plato();S.add(d.c.plato);C.items.push([d,'plato'])}}for(const[d,k]of C.items)d.c[k].st='bandeja';C.band=1;sal('sirve')}}
-  else if(s==='sirve'){const it=C.items[C.n];if(it){const u=C.t/1.25,[d,k]=it,o=d.c[k],en=enMesa(d,...(k==='vaso'?[BEBE[0],MESA.y,BEBE[1]]:[PLATO[0],MESA.y,PLATO[1]]));dob=C.n?1:ss(0,.6,C.t);if(C.n===C.items.length-1)dob*=1;
-     const de=C.sb[C.n];if(u>.3){o.st='mano';const q=ss(.3,.85,u);o.pos=de.clone().lerp(en,q);o.pos.y+=1.1*sin(PI*q)}const g=(o.pos||de).clone().add(V(0,k==='vaso'?o.g:.35,0));TR=[g,V(.5,-.5,.4),COGE];if(u>=1){o.st='mesa';o.pos=null;C.n++;C.t=0}}
-   else{dob=1-ss(0,.6,C.t);if(C.t>.6){C.band=0;di(fig,'¡Que aproveche!',2);say('sonrisa',2);sal('comen');for(const d of SV.d)d.ocio=.6+rnd()}}}
-  else if(s==='recoge'){dob=ss(0,.6,C.t)*ss(1.9,1.4,C.t);const p=V(0,0,0);TR=[deAqui(-.3,MESA.y+.6,3.6),V(.5,-.5,.4),COGE];if(C.t>1.1&&SV.d.length)limpia();if(C.t>1.9)sal('')}}
+function camarero(dt,t){const C=NPC.camarero,s=SV.st,va=['viene','sirve','recoge'].includes(s)?1:s==='vaBarra'||s==='vuelve'||s===''||s==='comen'||s==='seVan'||s==='van'?-1:0,M=SV.M||MESAS[0];C.items??=[];
+ if(C.st!==s){if(va&&(C.va!==va||C.M!==M)){C.meta=va>0?M.at(M.x,M.z-MESA.R-1.75):cafeAt(...colBarra);C.va=va;C.M=M}C.st=s;C.t=0;C.n=0;C.h0=null;C.ya=0;C.esp_=0;if(!['sirve','recoge','prepara'].includes(s))for(const i of C.items)if(i.o.st==='mano')i.o.st='bandeja';if(s==='viene'){tira(C);C.band=''}
+  if(s==='recoge'){C.rec=[];for(const d of SV.d)for(const k of['vaso','plato']){const o=d.c[k];if(o&&o.st==='mesa')C.rec.push({d,k,o})}C.band='dos'}}
+ C.t+=dt;AT.ojo=null;fig.giro=C.band&&C.band!=='brazo'?2.4:0;let fin=true;fig.toca=['sirve','recoge'].includes(s)&&C.dob>.05?[M.G]:C.band||s==='prepara'?[BARRA]:null;if(s==='sirve'&&C.meta&&C.t<.55&&C.band!=='brazo'){fin=false;para(dt)}else if(C.meta&&!camina(...C.meta,dt))fin=false;else{C.meta=null;const g=gira(CAFE.ry,dt,fig.giro||5);para(dt);fin=g&&!wm}
+ const sal=x=>{SV.st=x;SV.t=0;C.t=0;C.n=0;C.h0=null};let dob=0,ext=0,giro=null,TL=null,TR=null,lib=false,modo=C.band;
+ // lleva una cosa de un sitio a otro con la mano derecha: ir a por ella, agarrarla, llevarla en arco, dejarla y soltar
+ const lleva_=(it,de,a,T,alto)=>{const{k,o}=it,u=C.t/T,L=(s==='sirve'?a:de).clone().sub(fig.position).applyAxisAngle(V(0,1,0),-fig.rotation.y);if(s!=='prepara')ext=pulso(u,s==='sirve'?.36:.02,s==='sirve'?.75:.3,s==='sirve'?.88:.5,s==='sirve'?1.02:.85)*ss(4.9,5.9,L.z);C.h0??=agarre('').clone();if(u>.36&&o.st!=='mano'&&u<.86){o.st='mano';o.de=de.clone();o.y0=o.rotation.y}
+  if(o.st==='mano'){const q=ss(.4,.84,u);o.pos=o.de.clone().lerp(a,q).addScaledVector(haciaDelante(),s==='prepara'?0:1.3*sin(PI*q));o.pos.y+=alto*sin(PI*q);o.q=q}const p=u<.36?de:u<.86?o.pos:a,[g,w]=cogeA(k,o,p),x=u<.32?C.h0.clone().lerp(g,ss(0,.32,u)).add(V(0,.7*sin(PI*ss(0,.32,u)),0)):u>.88?g.add(V(-.35,.3,-.3).applyAxisAngle(V(0,1,0),fig.rotation.y).multiplyScalar(ss(.88,1,u))):g;
+  AT.ojo=p.clone();if(o.st==='mano'){o.ga=g;o.w=ss(.36,.46,u)*ss(.86,.76,u)}
+  if(u>=.86&&o.st==='mano'){o.st=s==='sirve'?'mesa':'bandeja';o.pos=null;if(s==='recoge'){C.items.push(it);it.d.c[k]=null}}
+  TR=[x,w,u>.26&&u<.87?COGE:ABIERTA];return u};
+ if(fin){if(s==='viene'){di(fig,SV.ya?'¿Algo más?':'¡Hola! ¿Qué os pongo?',3);SV.ya=1;SV.ped=null;SV.esp=0;sal('pide');say('sonrisa',3)}
+  else if(s==='vaBarra'){sal('prepara');C.cola=[];tira(C)}
+  else if(s==='prepara'){modo=C.band='barra';if(!C.items.length&&!C.cola.length){let v=0,p=0;for(const d of SV.d){const q=d.c.q;if(q.com){const o=d.c.plato=plato();C.cola.push({d,k:'plato',o,i:p++})}}for(const d of SV.d){const q=d.c.q;if(q.beb){const o=d.c.vaso=vaso(q.beb);C.cola.push({d,k:'vaso',o,i:v++})}}for(const{o}of C.cola){o.st='bajo';o.visible=false;S.add(o)}}
+   const it=C.cola[C.n];if(!it){if(C.t>.5)sal('sirve')}else{dob=.22;const de=deAqui(-1.8,9.0,1.5);it.o.visible=true;if(it.o.st==='bajo')pon(it.o,de,0,fig.rotation.y);if(!C.items.includes(it))C.items.push(it);if(lleva_(it,de,enBandeja(it.k,it.i),.95,1.5)>=1){it.o.st='bandeja';C.n++;C.t=0;C.h0=null}}}
+  else if(s==='sirve'){const it=C.items[C.n];if(it){const{d,k,o}=it;dob=1;modo='lado';giro=hueco(k,it.i);if(!C.ya&&C.dob<.93&&(C.esp_+=dt)<1.5){C.t=0;C.h0=null}
+     else{C.ya=1;const en=enMesa(d,...(k==='vaso'?[BEBE[0],MESA.y,BEBE[1]]:[PLATO[0],MESA.y,PLATO[1]]));if(lleva_(it,enBandeja(k,it.i),en,1.5,.9)>=1)C.n++,C.t=0,C.h0=null}}
+   else{modo=C.band='brazo';if(C.t>.6){C.items=[];di(fig,'¡Que aproveche!',2);say('sonrisa',2);sal('comen');for(const d of SV.d)d.ocio=.6+rnd()}}}
+  else if(s==='recoge'){const it=C.rec[C.n];if(it){const{d,k,o}=it;dob=1;modo='lado';if(it.i===undefined)it.i=C.items.filter(q=>q.k===k).length;giro=hueco(k,it.i);if(!C.ya&&C.dob<.9&&(C.esp_+=dt)<1.5){C.t=0;C.h0=null}else if((C.ya=1)&&lleva_(it,o.position.clone(),enBandeja(k,it.i),1.15,.9)>=1){C.n++;C.t=0;C.h0=null}}
+   else if(C.t>.7){C.band=C.items.length?'dos':'brazo';limpia();sal('')}}
+  else if((s===''||s==='comen'||s==='van'||s==='seVan')&&C.band){if(!C.items.some(i=>i.o.st==='bandeja'&&Object.values(i.d.c).includes(i.o))||s===''){tira(C);C.band=modo=''}}}
+ else if(s==='sirve'&&C.band==='barra')modo=C.band='dos';
+ if(s==='sirve'&&C.band==='barra'&&C.t>.05)modo=C.band='dos';
  if(s==='pide'||s==='anota'){lib=true;TL=[deAqui(.75,11.5,1.95),V(-.2,.8,-.7),COGE];TR=[deAqui(-.05+.22*sin(t*9)*(s==='anota'),11.85+.1*sin(t*13)*(s==='anota'),2.1),V(.4,-.6,.5),PINZA]}
- if(bd)TL=[deAqui(2.1,11.3,1.5),V(.1,1,.1),[.05,.05,.05,.05]];
- pose(0,0,t,ss(0,1,wm),phase);C.dob=(C.dob||0)+(dob-(C.dob||0))*(1-Math.exp(-dt*8));if(C.dob>.01)mixIn(DOBLA,0,C.dob);
- for(const[f,T,k]of[['',TR,'wr'],['L',TL,'wl']]){C[k]=(C[k]||0)+((T?1:0)-(C[k]||0))*(1-Math.exp(-dt*8));if(T)C[k+'T']=T;if(C[k+'T']&&C[k]>.02){if(!T&&bd===0&&k==='wl')C[k+'T'][0]=deAqui(1.7,10.5,1.2);mano(f,...C[k+'T'],C[k])}}
- bandeja.visible=!!bd;libreta.visible=lib;fig.updateMatrixWorld(true);if(bd){const g=agarre('L');bandeja.position.copy(g).y+=.12;bandeja.rotation.y=fig.rotation.y;C.sb=(C.items||[]).map((_,i,L)=>bandeja.position.clone().add(V(cos(i*T2/L.length+.6)*.85,.08,sin(i*T2/L.length+.6)*.85)))}
+ pose(0,0,t,ss(0,1,wm),phase);C.dob=(C.dob||0)+(dob-(C.dob||0))*(1-Math.exp(-dt*6));if(C.dob>.01)mixIn(SIRVE,0,C.dob);C.ext=(C.ext||0)+(ext-(C.ext||0))*(1-Math.exp(-dt*12));if(C.ext>.01)mixIn(ESTIRA,0,C.ext);C.mi=(C.mi||0)+((AT.ojo?1:0)-(C.mi||0))*(1-Math.exp(-dt*6));if(C.mi>.01)inclina(.2*C.mi);fig.updateMatrixWorld(true);
+ // la bandeja va de una postura a otra sin saltos y las manos la siguen
+ bandeja.visible=!!modo;if(modo){const[p,q0,l,w]=BAND[modo],z=C.bz;if(giro)C.gy=-.5-Math.atan2(giro.x,giro.z);const q=modo==='lado'&&C.gy!==undefined?euq(0,C.gy,0):q0;if(!z)C.bz={p:p.clone(),q:q.clone(),l:l.clone(),w:w.clone()};else{const k=1-Math.exp(-dt*6);z.p.lerp(p,k);z.q.slerp(q,k);z.l.lerp(l,k);z.w.lerp(w,k)}
+  const Z=C.bz,bob=modo==='barra'?0:(B.hips.position.y-9)*.8*(1-C.dob);bandeja.position.copy(deAqui(Z.p.x,Z.p.y+bob,Z.p.z));bandeja.quaternion.copy(euq(0,fig.rotation.y,0).multiply(Z.q));
+  const lm=Z.l.clone().applyQuaternion(modo==='brazo'||modo==='lado'?euq(0,0,0):Z.q);TL=[deAqui(Z.p.x+lm.x,Z.p.y+bob+lm.y,Z.p.z+lm.z),Z.w.clone(),modo==='lado'?[.08,.08,.08,.05]:[.35,.4,.42,.3]];
+  if(modo==='dos'&&!TR)TR=[deAqui(Z.p.x-2.62,Z.p.y+bob-.02,Z.p.z-.95),V(.8,.5,.1),[.35,.4,.42,.3]]}else C.bz=null;
+ for(const[f,T,k]of[['',TR,'wr'],['L',TL,'wl']]){C[k]=(C[k]||0)+((T?1:0)-(C[k]||0))*(1-Math.exp(-dt*(T?11:7)));if(T){const l=T[0].clone().sub(fig.position).applyAxisAngle(V(0,1,0),-fig.rotation.y);C[k+'T']=[l,T[1],T[2]]}
+  if(C[k+'T']&&C[k]>.02){const[l,w,c]=C[k+'T'];mano(f,l.clone().applyAxisAngle(V(0,1,0),fig.rotation.y).add(fig.position),w,c,C[k])}}
+ libreta.visible=lib;fig.updateMatrixWorld(true);
  if(lib){libreta.position.copy(agarre('L')).add(V(sin(fig.rotation.y)*.1,.45,cos(fig.rotation.y)*.1));libreta.rotation.set(-.6,fig.rotation.y+PI,0,'YXZ')}}
 // coloca cada cosa: en la bandeja, en la mano o en la mesa
 const _q=new THREE.Quaternion();function pon(o,p,th=0,yaw=0){o.position.copy(p);o.rotation.set(-th,yaw,0,'YXZ')}
-function cosas(dt){const C=NPC.camarero;(C.items||[]).forEach(([d,k],i)=>{const o=d.c[k];if(!o)return;if(o.st==='bandeja'&&C.sb)pon(o,C.sb[i],0,d.M.ry-d.s*HALF);else if(o.st==='mano'&&o.pos)pon(o,o.pos,0,d.M.ry-d.s*HALF)});
- cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit&&!sit.M.libre){const c=sit.c,yw=sit.M.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq){const n=v.nivel??1;v.liq.scale.y=max(.02,n);v.liq.visible=n>.03}}
-   if(c.plato&&c.plato.st==='mesa'){pon(c.plato,enMesa(sit,PLATO[0],MESA.y,PLATO[1]),0,yw);c.plato.updateMatrixWorld(true);const b=c.plato.b;if(b.mano){const g=agarre('').add(agarre('L')).multiplyScalar(.5).add(V(-sin(y)*(.1+(b.av||0)),-.5,-cos(y)*(.1+(b.av||0))));b.position.copy(c.plato.worldToLocal(g))}else b.position.set(.5,.18,0)}
-   if(c.pinza){c.fr??=(()=>{const g=pieza([[caja(.14,1.05,.14,0,0,0),'#ffd257']],{ink:COMI,sh:0});S.add(g);return g})();c.fr.visible=true;c.fr.position.copy(agarre('')).add(V(0,.12,0).addScaledVector(V(sin(y),0,cos(y)),-.35));c.fr.rotation.set(-1.15,y,0,'YXZ')}else if(c.fr)c.fr.visible=false}
-  if(held){const g=held.G;pon(g,agarre(''),held.th||0,y)}})}
+function cosas(dt){caenMigas(dt);const C=NPC.camarero,yb=C.G.rotation.y;(C.items||[]).concat(C.rec&&SV.st==='recoge'?C.rec:[]).forEach(({d,k,o,i})=>{const ym=d.M.ry-d.s*HALF;if(o.st==='bandeja'){pon(o,enBandeja(k,i),0,o.yb??=yb);o.rotation.y=o.yb=yb}else if(o.st==='mano'&&o.pos){if(o.ga&&o.w>0){const e=swap(C,()=>agarre('')).sub(o.ga);e.y=max(e.y,0);o.pos.addScaledVector(e,o.w)}   // va donde vaya la mano, aunque algo la desvíe
+  pon(o,o.pos,0,o.y0+wrap((SV.st==='sirve'?ym:yb)-o.y0)*(o.q||0))}});
+ cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit&&!sit.M.libre){const c=sit.c,yw=sit.M.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq)nivela(v,v.mano?v.th:0)}
+   if(c.plato&&c.plato.st==='mesa'){pon(c.plato,enMesa(sit,PLATO[0],MESA.y,PLATO[1]),0,yw);c.plato.updateMatrixWorld(true);const b=c.plato.b;if(b.mano&&b.P){b.position.copy(c.plato.worldToLocal(b.P.clone()));b.quaternion.copy(c.plato.quaternion).invert().multiply(b.Q)}else{b.position.set(.5,.18,0);b.quaternion.identity()}}
+   if(c.pinza){c.fr??=(()=>{const g=pieza([[caja(.14,1.05,.14,0,0,0),'#ffd257']],{ink:COMI,sh:0});S.add(g);return g})();c.fr.visible=true;c.fr.scale.y=c.pL/1.05;c.fr.quaternion.setFromUnitVectors(V(0,1,0),c.pd);c.fr.position.copy(agarre('')).addScaledVector(c.pd,c.pL/2-.12)}else if(c.fr)c.fr.visible=false}
+  if(held){const h=held.th||0;pon(held.G,agarre('').addScaledVector(V(0,cos(h),-sin(h)).applyAxisAngle(V(0,1,0),y),-(held.g||0)),h,y)}})}
 
 /* ---------- la heladería ---------- */
 const HE_={st:'',t:0,q:[],i:0};
@@ -178,9 +195,9 @@ function heladoStep(dt){if(!HE_.st)return;HE_.t+=dt;if(HE_.st==='van'){let ok=1;
 function heladera(dt,t){fig.toca=[PUESTO];const N_=NPC.heladera,q=HE_.st==='hace'?HE_.q[HE_.i]:null;let TR=null,TL=null,yaw=CAFE.ry,dob=0;const u=HE_.t;
  if(q&&u>0){const k=Object.keys(SABOR).indexOf(q.s),cub=(()=>{const p=cafeAt(14.8+k*2,-1.3);return V(p[0],10.9,p[1])})(),c=cafeAt(...cafeIn(q.p[0],q.p[1]).map((v,i)=>i?-.4:lerp(HEL.x,v,.62))),da=V(c[0],11.9,c[1]);
   const x=cafeAt(u<2.5?clamp(14.8+k*2+1.4,16.5,21):HEL.x,HEL.z),D=hypot(x[0]-fig.position.x,x[1]-fig.position.z);
-  if(!N_.cono){N_.cono=cono(q.s);S.add(N_.cono);N_.cono.pon(6)}
+  if(!N_.cono){N_.cono=cono(q.s);S.add(N_.cono);N_.cono.pon(7)}
   if(D>.1&&u<3.9){paso(x[0],x[1],dt,1);if(u>.9&&u<1.2||u>3.6)HE_.t-=dt}else{para(dt);const p=q.p;gira(u>2.5?Math.atan2(p[0]-fig.position.x,p[1]-fig.position.z):CAFE.ry,dt)}
-  TL=[deAqui(1.0,11.3,1.6),V(-.9,.1,-.3),COGE];if(u>1&&u<2.5){dob=.35;TR=[cub.clone().add(V(0,.25+.35*sin(t*8),0)),V(.2,-1,.2),COGE];if(u>1.7&&!q.a){q.a=1;N_.cono.pon(3)}if(u>2.3&&q.a<2){q.a=2;N_.cono.pon(0)}}
+  TL=[deAqui(1.0,11.3,1.6),V(-.9,.1,-.3),COGE];if(u>1&&u<2.5){dob=.35;TR=[cub.clone().add(V(0,.25+.35*sin(t*8),0)),V(.2,-1,.2),COGE];if(u>1.7&&!q.a){q.a=1;N_.cono.pon(4)}if(u>2.3&&q.a<2){q.a=2;N_.cono.pon(0)}}
   if(u>3.9){const w=ss(3.9,4.6,u);TL[0].lerp(da,w);dob=.5*w}
   if(u>4.9){let ok=0;const f=()=>{if(fig===q.f){held={s:q.s,n:0,t:-1.2,G:N_.cono,th:0,de:da};say('risa',1.6);ok=1}};N_.toma=()=>{cada(f)};}
  }else para(dt);
@@ -188,11 +205,4 @@ function heladera(dt,t){fig.toca=[PUESTO];const N_=NPC.heladera,q=HE_.st==='hace
  pose(0,0,t,ss(0,1,wm),phase);N_.dob=(N_.dob||0)+(dob-(N_.dob||0))*(1-Math.exp(-dt*7));if(N_.dob>.01)mixIn(DOBLA,0,N_.dob);
  for(const[f,T,k]of[['',TR,'wr'],['L',TL,'wl']]){N_[k]=(N_[k]||0)+((T?1:0)-(N_[k]||0))*(1-Math.exp(-dt*7));if(T)N_[k+'T']=T;if(N_[k+'T']&&N_[k]>.02)mano(f,...N_[k+'T'],N_[k])}
  fig.updateMatrixWorld(true);if(N_.cono)pon(N_.cono,agarre('L'),0,fig.rotation.y)}
-// llevar el cucurucho en la mano y comérselo a lametones, quieto o paseando
-function conHelado(t,dt){const N_=NPC.heladera;if(!held){if(!AT.co&&!AT.bo&&!AT.ch)return;AT.co=AT.bo=0;AT.ch=max(0,AT.ch-dt);return}const h=held;h.t+=dt;h.w=min(1,(h.w||0)+dt*2.2);AT.ch=max(0,(AT.ch||0)-dt);
- const libre=!busy()&&RUN<.3&&!CH.on,P=3.1;if(!libre&&h.t>0&&h.t%P<.3)h.t-=dt;const u=h.t<0?0:h.t%P,k=ss(.3,1,u)*ss(2.5,1.9,u),[hc,rc]=LAM[min(h.n,6)],th=(.5+.11*min(h.n,5))*k,co=!busy()||!FLIPS.has(act.name)?1:0;
- h.a=(h.a??1)+(co-(h.a??1))*(1-Math.exp(-dt*9));fig.updateMatrixWorld(true);
- const y=fig.rotation.y,q=boca().add(V(0,cos(th),-sin(th)).multiplyScalar(-hc).addScaledVector(V(0,-sin(th),-cos(th)),-rc+.08).applyAxisAngle(V(0,1,0),y)),r=deAqui(-1.15,(11.5+B.hips.position.y-9)*fig.scale.x,1.9);if(u>1.05&&u<1.85)q.y+=.16*sin((u-1.05)/.8*T2);
- const T=h.t<0&&h.de?h.de.clone().lerp(r,ss(-.7,0,h.t)):r.lerp(q,k);mano('',T,V(.9,0,-.25),COGE,h.w*h.a);h.th=th;AT.co=k>.3?1:0;AT.bo=.4*ss(.6,1,k)*(h.n<5?.8:1.6);
- if(u>1.8&&h.ult!==Math.floor(h.t/P)&&h.t>0){h.ult=Math.floor(h.t/P);h.n++;if(h.n>5)AT.ch=1;if(h.n>6){S.remove(h.G);held=null;AT.co=AT.bo=0;say('risa',2);return}h.G.pon(h.n);if(rnd()<.5)say('sonrisa',1.5)}}
 function helados(){const N_=NPC.heladera;if(N_.toma){const f=N_.toma;N_.toma=null;f();N_.cono=null;HE_.i++;HE_.t=0;if(HE_.i>=HE_.q.length){HE_.st='fin';di(N_.G,'¡A disfrutarlos!',2)}}if(F&&F.st!=='fuera')cada(()=>{if(held){S.remove(held.G);held=null}})}

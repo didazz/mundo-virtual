@@ -21,7 +21,7 @@ function*hablan(k,andando){const L=GUION.toma(k)||(Array.isArray(k)?k:TEMAS[k]&&
 // de camino: hablan mientras andan, y siguen cuando llegan
 function*camino(x,z,k){if(k&&duo&&lejos(x,z)>22){const L=GUION.toma(k)||tema(k);CH.sig=L;CH.an=true;CH.on=0;CH.w=1.2}yield*anda(x,z);yield*hasta(()=>!CH.sig&&!CH.on,14);CH.sig=null;CH.an=false}
 function*depie(){if(F)endDuel();if(cada_(()=>sit||cita))levanta();yield*hasta(()=>!F&&!cada_(()=>sit||cita),14);yield*sueltan()}
-function*sueltan(){if(cada_(()=>held))yield*hasta(()=>!cada_(()=>held),25);cada(()=>{if(held){S.remove(held.G);held=null}})}
+function*sueltan(){if(cada_(()=>held))yield*hasta(()=>!cada_(()=>held),50);cada(()=>{if(held){S.remove(held.G);held=null}})}
 const cada_=f=>f()||duo&&swap(EL,f);
 function*fuera(){if(dentro)yield*anda(...cafeAt(CAFE.puerta-3,20))}
 const suelta=(q,txt)=>{if(duo||cuerpo(q)===LEAD)di(cuerpo(q),txt)};
@@ -37,10 +37,10 @@ const PLANES={
   yield 1.2;recuerda('baile');yield*hablan('tras.baile')},
  *cafe(o){yield*depie();GUION.pide('mesa','están sentados en la cafetería, comiendo y bebiendo');if(!dentro)yield*camino(...cafeAt(CAFE.puerta,20),'va.cafe');pideCafe();
   yield*hasta(()=>SV.st==='pide',60);yield 1.5;if(SV.st==='pide'&&!SV.ped){const p=o.pide?.length?o.pide:[pick(['cafe','zumo','refresco']),ganas_(LEAD).hambre>.4?'burger':null].filter(Boolean);for(const k of p){encargo(k);yield .4}encargo('listo')}
-  yield*hasta(()=>SV.st==='comen',45);cuenta('Ya tienen lo suyo en la mesa.');yield 4;yield*hablan('mesa');yield*hasta(()=>SV.st!=='comen'||!cada_(()=>sit&&!sit.M.libre&&['beber','morder'].some(k=>puede[k](sit.c))),42);
+  yield*hasta(()=>SV.st==='comen',45);cuenta('Ya tienen lo suyo en la mesa.');yield 4;yield*hablan('mesa');yield*hasta(()=>SV.st!=='comen'||!cada_(()=>sit&&!sit.M.libre&&['beber','morder'].some(k=>puede[k](sit.c))),75);
   recuerda('cafe');if(SV.st==='comen'){yield*hablan('mesa');levanta()}yield*depie();yield*fuera();yield*hablan('tras.cafe')},
  *helado(o){yield*depie();yield*camino(...cafeAt(HEL.x,14),'va.helado');pideHelado();yield*hasta(()=>HE_.st==='elige',40);yield*hasta(()=>HE_.st!=='elige',o.sabor?1:5);if(HE_.st==='elige')sabor(SABOR[o.sabor]?o.sabor:pick(Object.keys(SABOR)));
-  yield*hasta(()=>!HE_.st,40);cuenta('Se comen el helado paseando.');recuerda('helado');yield 1;yield*anda(...cafeAt(HEL.x-14,24));yield*hablan('helado');yield*sueltan()},
+  yield*hasta(()=>!HE_.st,40);recuerda('helado');yield 1;if(!dentro)go(...cafeAt(HEL.x-3,22));yield*hasta(()=>!dest,8);cuenta('Se comen el helado.');yield 21;cuenta('Siguen con el helado paseando.');yield*anda(...cafeAt(HEL.x-14,24));yield*hablan('helado');yield*sueltan()},
  *robot(){yield*depie();yield*fuera();yield*camino(0,9,'va.robot');const q=clave(LEAD);cuenta('El robot cae del cielo.');duel();const f=F;yield*hasta(()=>F!==f||F.st==='fuera',150);if(F===f)yield*hasta(()=>F!==f,6);
   const g=f.rob.hp<f.her.hp;cuenta(g?sujeto(q)+' tumba al robot.':'El robot gana esta vez.');recuerda('robot',{g});yield 1;yield*anda(LEAD.position.x,LEAD.position.z);yield*hablan(g?'robot.gana':'robot.pierde')},
  *pelea(){if(!duo){yield*PLANES.robot();return}yield*depie();yield*fuera();yield*camino(0,9);yield*hablan('reto');yield*hasta(()=>juntos()&&!EL.s.dest,6);const a=clave(LEAD);duel(true);const f=F;yield*hasta(()=>F!==f||F.st==='fuera',150);if(F===f)yield*hasta(()=>F!==f,6);yield*hasta(()=>!act&&!EL.s.act,5);
