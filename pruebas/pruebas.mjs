@@ -93,24 +93,53 @@ const PRUEBAS = {
     exige(r.habla > .2 && r.ella && r.el && !r.juntos && r.mira > .7 && r.pasos_cm < 150, JSON.stringify(r));
     return `hablan el ${(100 * r.habla).toFixed(0)} % del tiempo, por turnos; se miran el ${(100 * r.mira).toFixed(0)} %`;
   },
+  // el motor de choques vale para cualquier lugar: un gimnasio inventado aquí mismo, sin escribir ni una colisión
+  async gimnasio(p) {
+    const r = await p.evaluate(() => {
+      const f = figura; let T = 50, k = 0; f.manual = 1; f.setCine(false); f.duo(true);
+      for (const G of [...f.COL]) if (Math.hypot(G.position.x, G.position.z) < 50 && G.rad < 20) f.COL.splice(f.COL.indexOf(G), 1);   // un solar vacío
+      const C = f.caja, Y = f.cil, g = '#888888', pon = (n, L, x, z, ry = 0) => { const G = f.pieza(L); G.position.set(x, 0, z); G.rotation.y = ry; G.nom = n; f.world.add(G); return f.registra(G); };
+      // sala girada de 44×34 con una puerta normal y otra con el dintel bajo, tabique, máquinas, bancos, columnas y un saco colgado
+      const at = (x, z) => [x * Math.cos(.35) + z * Math.sin(.35), -x * Math.sin(.35) + z * Math.cos(.35)], en = (n, L, x, z, r = 0) => pon(n, L, ...at(x, z), .35 + r);
+      en('paredes', [[C(44, 24, .3, 0, 12, -17), g], [C(.3, 24, 34, -22, 12, 0), g], [C(.3, 24, 34, 22, 12, 0), g], [C(12, 24, .3, -16, 12, 17), g], [C(12, 24, .3, 4, 12, 17), g], [C(4, 24, .3, 20, 12, 17), g], [C(8, 8, .3, 14, 20, 17), g], [C(8, 5, .3, -6, 21.5, 17), g], [C(.3, 24, 20, 2, 12, -7), g]], 0, 0);
+      en('banco', [[C(9, .5, 2.4, 0, 4, 0), g], [C(.5, 4, 2, -4, 2, 0), g], [C(.5, 4, 2, 4, 2, 0), g]], -12, -3, .5); en('columna', [[Y(1.2, 1.2, 24, 0, 12, 0), g]], 12, 2);
+      en('máquina', [[C(5, 1.5, 9, 0, .75, 0), g], [C(5, 9, .6, 0, 6, -4), g], [C(5, .5, 3, 0, 10, -2.6), g]], 14, -9); en('barra', [[Y(.25, .25, 9, -6, 4.5, 0), g], [Y(.25, .25, 9, 6, 4.5, 0), g], [C(12, .4, .4, 0, 9, 0), g]], -10, 7, -.4);
+      en('saco', [[Y(1.5, 1.5, 7, 0, 13, 0), g], [Y(.1, .1, 8, 0, 20, 0), g]], 12, 11); en('aro', [[new f.THREE.TorusGeometry(3.4, .5, 10, 40).rotateX(Math.PI / 2).translate(0, 1, 0), g]], -14, -12);
+      f.fig.position.set(...[at(-6, 28)].flatMap(q => [q[0], 0, q[1]])); f.hfig.position.set(...[at(3, 30)].flatMap(q => [q[0], 0, q[1]]));
+      const W = [{B: f.huesos, fig: f.fig}, {B: f.conEl(() => f.huesos), fig: f.hfig}], peor = {}, gente = {v: 0, n: 0}; let llega = 0, n = 0, no = []; const aislados = [];
+      const puntos = [[-4, 13], [-18, -8], [-8, -14], [-2, 0], [8, -14], [18, 0], [7, 6], [18, 13], [-18, 12], [0, 26], [19, -14], [-2, -14], [6, -2], [-14, 1.5], [26, 20], [16, 5]];
+      const extra = f.accesible(...at(-4, 13));
+      for (const q of puntos) { const [x, z] = at(...q); if (!f.accesible(x, z)) { aislados.push(q.join()); continue; } n++; f.ir(x, z); const d = [...(f.estado().dest || [x, z])]; let i = 0;
+        for (; i < 25 * 60 && f.estado().dest; i++) { f.tick(T += 1 / 60); if (++k % 5) continue;
+          for (const w of W) for (const [h, c, G] of f.invade(w, .15)) { const e = c + '/' + G; peor[e] = Math.max(peor[e] || 0, +(h * 10).toFixed(1)); }
+          const [h, e] = f.solapan(...W); gente.n++; if (h > .5) { gente.v++; gente.e = e; } }
+        const P = f.fig.position; if (Math.hypot(P.x - d[0], P.z - d[1]) < 3) llega++; else no.push([q.join(), "acaba", P.x.toFixed(1), P.z.toFixed(1), "iba a", d.map(v => v.toFixed(1)).join("/"), "pedido", x.toFixed(1), z.toFixed(1), (i / 60).toFixed(0) + " s"].join(" ")); }
+      // si se tapan las puertas, la sala queda aislada y el motor lo sabe
+      const tapon = en('tapón', [[C(44, 24, 1, 0, 12, 17), g]], 0, 0), cerrado = !f.accesible(...at(-4, 13));
+      return {llega, n, no, aislados, extra, cerrado, peor: Object.entries(peor).sort((a, b) => b[1] - a[1]).slice(0, 6), gente, seg: Math.round(k / 60)};
+    });
+    exige(r.llega === r.n && r.n > 10 && r.extra && r.cerrado && !r.peor.some(([q, h]) => h > (/^(arm|fore)/.test(q) ? 5 : 3)) && r.gente.v / r.gente.n < .01, JSON.stringify(r));
+    return `${r.llega}/${r.n} destinos, lo que más entra: ${r.peor[0] ? r.peor[0].join(' ') + ' cm' : 'nada'}`;
+  },
   // en el café: entran, se sientan, piden, les sirven, se lo acaban todo llevándoselo a la boca y se van
   async cafe(p) {
     const txt = [];
     for (const cambia of [false, true]) {
       const r = await p.evaluate(c => {
-        const f = figura; let T = 50, k = 0, vaso = 0, burger = 0, salto = 0, donde = '', nan = 0; const prev = {}; f.manual = 1; f.setCine(true); f.duo(true); if (c) f.lleva(); const V = f.V3;
+        const f = figura; let T = 50, k = 0, vaso = 0, burger = 0, salto = 0, donde = '', nan = 0, dentro_ = 0, cual = '', pisan = 0, quien = ''; const prev = {}; f.manual = 1; f.setCine(true); f.duo(true); if (c) f.lleva(); const V = f.V3;
         const mide = q => { const s = f.sit; if (!s) return; const h = f.huesos, m = f.boca(), a = s.acc;
           for (const b of ['hips', 'hand', 'handL', 'head']) { const v = new V().setFromMatrixPosition(h[b].matrixWorld), o = prev[q + b]; if (!isFinite(v.x)) nan++; if (o && v.distanceTo(o) > salto) { salto = v.distanceTo(o); donde = [q, b, s.st, s.t.toFixed(2), a?.k, a?.t.toFixed(2)].join(' '); } prev[q + b] = v; }
           if (a?.k === 'beber' && a.t > 1.6 && a.t < 2.2) { const g = s.c.vaso, l = g.localToWorld(new V(0, g.h, -g.r)); vaso = Math.max(vaso, l.distanceTo(m)); }
           if (a?.k === 'morder' && a.t > 1.55 && a.t < 1.58) { const b = s.c.plato.b; burger = Math.max(burger, b.localToWorld(new V(0, .5, -.72 + .34 * a.n0)).distanceTo(m)); } };
-        const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (fin && fin()) return true; } return !fin; };
+        const W = [{B: f.huesos, fig: f.fig}, {B: f.conEl(() => f.huesos), fig: c ? f.EL.s.fig : f.hfig}, f.NPC.camarero];
+        const corre = (s, fin) => { for (let i = 0; i < s * 60; i++) { f.tick(T += 1 / 60); k++; if (k % 2) { mide(0); f.conEl(() => mide(1)); } if (k % 9 === 0) for (const w of W) { for (const [h, c, G] of f.invade(w, .3)) if (!(/hips/.test(c) && G === 'silla') && h * 10 > dentro_) { dentro_ = +(h * 10).toFixed(1); cual = c + '/' + G; } for (const v of W) if (v.fig !== w.fig && v.fig.position.distanceTo(w.fig.position) < 6) { const [h, c] = f.solapan(w, v); if (h * 10 > pisan) { pisan = +(h * 10).toFixed(1); quien = c; } } } if (fin && fin()) return true; } return !fin; };
         const o = {}; f.pideCafe(); o.sentados = corre(45, () => f.SV.d.length === 2 && f.SV.d.every(s => s.st === 'sentado')); o.piden = corre(20, () => f.SV.st === 'pide'); corre(.5); for (const k of ['zumo', 'burger', 'listo']) document.querySelector(`[data-c="p:${k}"]`).click();
         o.servido = corre(60, () => f.SV.st === 'comen'); const d = f.SV.d.map(s => s.c); o.acaban = corre(200, () => d.every(c => (!c.plato || c.b === 5 && c.p === 0) && (!c.vaso || c.vaso.nivel < .05)));
         o.dentro = f.dentro(); f.levanta(); o.dePie = corre(15, () => !f.sit && !f.conEl(() => f.sit)); f.ir(10, 10); corre(12); o.fuera = !f.dentro(); o.recogido = corre(20, () => !f.SV.st);
-        return {...o, vaso_cm: +(vaso * 10).toFixed(1), burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, nan, seg: Math.round(k / 60)};
+        return {...o, vaso_cm: +(vaso * 10).toFixed(1), burger_cm: +(burger * 10).toFixed(1), salto_cm: +(salto * 10).toFixed(0), donde, dentro_cm: dentro_, cual, pisan_cm: pisan, quien, nan, seg: Math.round(k / 60)};
       }, cambia);
-      exige(['sentados', 'piden', 'servido', 'acaban', 'dentro', 'dePie', 'fuera', 'recogido'].every(q => r[q]) && !r.nan && r.vaso_cm < 3 && r.burger_cm < 4 && r.salto_cm < 14, JSON.stringify(r));
-      txt.push(`${r.seg} s, vaso a ${r.vaso_cm} cm de la boca`);
+      exige(['sentados', 'piden', 'servido', 'acaban', 'dentro', 'dePie', 'fuera', 'recogido'].every(q => r[q]) && !r.nan && r.vaso_cm < 3 && r.burger_cm < 4 && r.salto_cm < 14 && r.dentro_cm < 5 && r.pisan_cm < 8, JSON.stringify(r));
+      txt.push(`${r.seg} s, vaso a ${r.vaso_cm} cm de la boca, ${r.dentro_cm ? `choques de ${r.dentro_cm} cm como mucho` : "nada entra más de 3 cm"}`);
     }
     return txt.join(' / ');
   },

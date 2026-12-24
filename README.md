@@ -13,7 +13,7 @@ Un mundo 3D de estilo cómic con personajes que se mueven, se expresan y actúan
 - **Expresiones y mirada:** sonríe, ríe, guiña, se sorprende, se enfada… y mira a la cámara.
 - **Pelea** contra un robot, con niveles de dificultad. Los cuerpos son sólidos y los golpes empujan.
 - **Cámara de cine** que elige planos y recorridos según lo que pasa y rodea lo que estorba. No corta ni cambia de sentido de golpe: enlaza un plano con el siguiente.
-- **Choques:** los brazos no atraviesan el cuerpo, ni los personajes el parque.
+- **Choques:** un motor común para cualquier lugar. El volumen de cada objeto sale de su propia malla, y de ahí se calculan los caminos, los pasos cortos en sitios estrechos, los brazos que esquivan y la distancia entre personas.
 
 Los empleados y los clientes hablan con bocadillos. Todavía no hay guiones, diálogos escritos por ti, voz ni grabación de vídeo.
 
@@ -35,6 +35,10 @@ npm run ver        # http://localhost:8080
 | Más | movimientos, lucha, compañero, colores y otras opciones |
 | Dos dedos | mueves tú la cámara |
 | Flechas o WASD, Mayús y Espacio | andar, correr y saltar |
+
+## Añadir un lugar o un objeto
+
+Se crea con `pieza([...])` y se coloca con `enLocal(...)`, o con `registra(objeto)` si va suelto. No hay que escribir colisiones: el motor (`src/10a-fisica.js`) las saca de la malla. `accesible(x, z)` dice si se puede llegar a un punto. La prueba `gimnasio` lo comprueba con una sala inventada.
 
 ## Pruebas
 

@@ -19,6 +19,8 @@ Propuesta de partida; se irá ajustando.
 
 Todos los personajes pueden hacer lo mismo. Uno nuevo aporta solo su aspecto (cuerpo, ropa, pelo, cara); los movimientos, los gestos, la mirada y los choques son comunes.
 
+Los choques tampoco dependen del lugar: una habitación, un gimnasio o una casa nuevos funcionan sin escribir colisiones a mano.
+
 ## Ejemplo de guion
 
 Solo orientativo; el formato está por decidir.

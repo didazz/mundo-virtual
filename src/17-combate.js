@@ -41,7 +41,7 @@ function rebase(A,P){const o=OFF,x=P[o.h],z=P[o.h+2],y=A.fig.rotation.y,q=A.fig.
 const pick=a=>a[Math.floor(rnd()*a.length)];
 function duel(){if(F){if(F.st!=='fuera')endDuel();return}if(!ATK.jab.D)measure();
  // dirección con más sitio, a ser posible de lado a la cámara
- const P=fig.position,cy=camYaw();let best=-1e9,yaw=0;for(let i=0;i<16;i++){const a=cy+PI/2+i*PI/8;let c=12;for(let s=-8;s<=18;s+=2){const x=P.x+sin(a)*s,z=P.z+cos(a)*s;for(const o of obst())c=min(c,hypot(x-o.x,z-o.z)-o.r-2);c=min(c,BOUND-hypot(x,z))}const v=min(c,4)*2-2.2*abs(cos(a-cy));if(v>best){best=v;yaw=a}}
+ const P=fig.position,cy=camYaw();let best=-1e9,yaw=0;for(let i=0;i<16;i++){const a=cy+PI/2+i*PI/8;let c=12;for(let s=-8;s<=18;s+=2){const x=P.x+sin(a)*s,z=P.z+cos(a)*s;for(const o of obst())c=min(c,hypot(x-o.x,z-o.z)-o.r-2);c=min(c,planta(x,z,c+2.6)-2.6,BOUND-hypot(x,z))}const v=min(c,4)*2-2.2*abs(cos(a-cy));if(v>best){best=v;yaw=a}}
  if(opt.walk)toggle('walk',false);dest=null;hold=null;facing=null;greet=0;nextA=null;spd=0;wm=0;RUN=0;mark.visible=false;
  const mk=(b,f,o)=>({B:b,fig:f,hp:100,P:null,from:null,C:null,k:'',ct:9,fd:.1,o,vx:0,vz:0,ph:0,mix:1,wait:0}),her=mk(B,fig,0),rob=mk(RB,rfig,1.7);her.mix=0;her.fat=FAT;her.q0=ALL.map(k=>B[k].quaternion.clone());her.h0=B.hips.position.clone();act=null;
  rfig.visible=true;rfig.scale.setScalar(1);const[x,z]=free(P.x+sin(yaw)*9,P.z+cos(yaw)*9);rfig.position.set(x,42,z);rfig.rotation.y=yaw+PI;setC(rob,'aire',0);

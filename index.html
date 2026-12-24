@@ -591,12 +591,12 @@ function hairStep(dt,t){if(fig!==ELLA)return withA({B:HERB,fig:ELLA},()=>hairSte
 
 /* ---------- el parque ----------
  Plano fijo (norte = -z): plaza redonda con fuente, cuatro caminos, un paseo circular y, al noreste, el café y la heladería.
- solids: por dónde no se pasa · occ: lo que taparía a la cámara [x, z, radio, altura desde, hasta] */
+ solids: árboles, círculos por dónde no se pasa (lo demás sale de su malla, ver 10a-fisica) · occ: lo que taparía a la cámara [x, z, radio, altura desde, hasta] */
 const HP=PI/2,solids=[],props=[],occ=[],BOUND=101,PARK=116;
 function buildWorld(){
  const ones=g=>(g.setAttribute('ao',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1)),g),tm=(a,b,o)=>{const m=toon(a,b,o);m.prop=true;return m},INK='#17131c';
  // lo de un mismo material y sector va en una sola malla: pocas llamadas de dibujo, y lo que queda fuera de cuadro no se dibuja
- const bins=new Map(),put=(x,z,ry,parts,s=1)=>{const M=new THREE.Matrix4().makeRotationY(ry).setPosition(x,0,z).scale(V(s,s,s));for(const[g,m]of parts){const e=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(M);const q=hypot(x,z)<30?8:Math.floor((Math.atan2(x,z)+PI)/(PI/4))%8,k=m.uuid+q;if(!bins.has(k))bins.set(k,[m,[]]);bins.get(k)[1].push(e)}const G=new THREE.Object3D();G.position.set(x,0,z);G.rotation.y=ry;G.scale.setScalar(s);G.updateMatrixWorld(true);return G};
+ const bins=new Map(),put=(x,z,ry,parts,s=1)=>{const M=new THREE.Matrix4().makeRotationY(ry).setPosition(x,0,z).scale(V(s,s,s));for(const[g,m]of parts){const e=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(M);const q=hypot(x,z)<30?8:Math.floor((Math.atan2(x,z)+PI)/(PI/4))%8,k=m.uuid+q;if(!bins.has(k))bins.set(k,[m,[]]);bins.get(k)[1].push(e)}const G=new THREE.Object3D();G.position.set(x,0,z);G.rotation.y=ry;G.scale.setScalar(s);G.updateMatrixWorld(true);if(s===1&&!parts.arbol)registra(G,parts.flatMap(([g])=>volumen(g)));return G};
  const merge=L=>{const g=new THREE.BufferGeometry();for(const[k,n]of[['position',3],['normal',3],['ao',1]]){const a=new Float32Array(L.reduce((s,e)=>s+e.attributes[k].array.length,0));let o=0;for(const e of L){a.set(e.attributes[k].array,o);o+=e.attributes[k].array.length}g.setAttribute(k,new THREE.BufferAttribute(a,n))}return g};
  const tex=(w,h,rx,ry,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t};
  const flat=(g,m,y,x=0,z=0,ry=0)=>{const o=new THREE.Mesh(g,m);o.rotation.set(-PI/2,0,ry);o.position.set(x,y,z);world.add(o)};
@@ -616,7 +616,7 @@ function buildWorld(){
  const bark=tm('#8a5a36','#553222'),lf=[tm('#4faa5a','#23705a'),tm('#e9853a','#a84a35'),tm('#77bd4b','#3a8052')],trunk=ones(new THREE.CylinderGeometry(.75,1.15,10,12).translate(0,5,0));
  const blob=(x,y,z,q,D)=>{const g=new THREE.IcosahedronGeometry(1,D),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=q*(1+.07*sin(a*6+x)*sin(b*6+y)*sin(c*6+z)*2);p.setXYZ(i,a*k+x,b*k+y,c*k+z)}return ones(g)};
  const crownD=D=>[blob(0,15,0,5.2,D),blob(3.6,12.5,1.2,3.6,D-1),blob(-3.7,12.8,-.6,3.7,D-1),blob(.4,12.4,-3.4,3.4,D-1),blob(-.6,12,3.3,3.2,D-1)],crown=crownD(4),far_=crownD(3);
- const tree=(x,z,c)=>{const G=put(x,z,(x*7+z*13)%6.28,[[trunk,bark],...(hypot(x,z)>100?far_:crown).map(q=>[q,lf[c]])]);solids.push({x,z,r:8.3});props.push({G,x,z,r:7});occ.push([x,z,7.2,8.4,20.6],[x,z,1.3,0,9])};
+ const tree=(x,z,c)=>{const G=put(x,z,(x*7+z*13)%6.28,Object.assign([[trunk,bark],...(hypot(x,z)>100?far_:crown).map(q=>[q,lf[c]])],{arbol:1}));solids.push({x,z,r:8.3});props.push({G,x,z,r:7});occ.push([x,z,7.2,8.4,20.6],[x,z,1.3,0,9])};
  // alamedas a los dos lados de cada camino
  for(let a=0;a<4;a++)for(const s of[-1,1])for(const d of[57,75]){const c=cos(a*HP),n=sin(a*HP);if(a===1&&s===1||a===2&&s===-1)continue;tree(n*d+c*s*19,c*d-n*s*19,0)}
  // corona exterior, a intervalos iguales y con hueco en las cuatro salidas
@@ -625,22 +625,22 @@ function buildWorld(){
  for(const[x,z]of[[-46,-46],[-62,-40],[-40,-62],[-47,47]])tree(x,z,1);
  // farolas: en las entradas de la plaza y a lo largo de los caminos
  const iron=tm('#3a3646','#1d1a2a',{gloss:.6}),glow=tm('#fff2b0','#f0c65a'),lampP=[[ones(new THREE.CylinderGeometry(.9,1.1,1,12).translate(0,.5,0)),iron],[ones(new THREE.CylinderGeometry(.25,.35,20,10).translate(0,11,0)),iron],[ones(new THREE.SphereGeometry(1.5,20,14).translate(0,22,0)),glow],[ones(new THREE.ConeGeometry(1.5,1,14).translate(0,23.8,0)),iron]];
- const lamp=(x,z)=>{put(x,z,0,lampP);solids.push({x,z,r:1.2});occ.push([x,z,1.3,0,24.5,24])};
+ const lamp=(x,z)=>{put(x,z,0,lampP);occ.push([x,z,1.3,0,24.5,24])};
  for(let a=0;a<4;a++)for(const s of[-1,1])for(const[d,l]of[[42,10.5],[66,9.6],[84,9.6]]){const c=cos(a*HP),n=sin(a*HP);if(d>66||!(a===1&&s===1||a===2&&s===-1))lamp(n*d+c*s*l,c*d-n*s*l)}
  // bancos en el borde de la plaza, mirando al centro
  const wood=tm('#d8392f','#8c1f2e'),bx=(w,h,d,x,y,z)=>ones(new THREE.BoxGeometry(w,h,d).translate(x,y,z)),benchP=[[bx(13,.4,1.4,0,4.3,.9),wood],[bx(13,.4,1.4,0,4.3,-.8),wood],[bx(13,1.2,.35,0,6.2,-1.9),wood],[bx(13,1.2,.35,0,8,-2.2),wood],[bx(.6,8.6,.6,-5.4,4.3,-1.7),iron],[bx(.6,8.6,.6,5.4,4.3,-1.7),iron],[bx(.6,4.3,.6,-5.4,2.1,1.2),iron],[bx(.6,4.3,.6,5.4,2.1,1.2),iron]];
- for(const q of[0,2,3])for(const o of[-1,1]){const a=PI/4+q*HP+o*.29,x=sin(a)*40.5,z=cos(a)*40.5;put(x,z,a+PI,benchP);for(const k of[-4.5,-1.5,1.5,4.5]){const bx_=x+cos(a)*k,bz_=z-sin(a)*k;solids.push({x:bx_,z:bz_,r:2.4});occ.push([bx_,bz_,2.2,0,8.4])}}
+ for(const q of[0,2,3])for(const o of[-1,1]){const a=PI/4+q*HP+o*.29,x=sin(a)*40.5,z=cos(a)*40.5;put(x,z,a+PI,benchP);for(const k of[-4.5,-1.5,1.5,4.5]){const bx_=x+cos(a)*k,bz_=z-sin(a)*k;occ.push([bx_,bz_,2.2,0,8.4])}}
  // papeleras, una entre cada pareja de bancos salvo en la entrada de los locales
  const bin=[[ones(new THREE.CylinderGeometry(1.1,.9,3.6,14).translate(0,2.1,0)),iron],[ones(new THREE.CylinderGeometry(1.25,1.25,.4,14).translate(0,4,0)),lf[2]]];
- for(const q of[0,2,3]){const a=PI/4+q*HP;put(sin(a)*41.5,cos(a)*41.5,0,bin);solids.push({x:sin(a)*41.5,z:cos(a)*41.5,r:1.3})}
+ for(const q of[0,2,3]){const a=PI/4+q*HP;put(sin(a)*41.5,cos(a)*41.5,0,bin);}
  // fuente
  const st=tm('#f6efe2','#a9a4b8'),wa=tm('#6fd0e0','#3a9ab8',{gloss:.7}),ft=(...p)=>ones(new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),48));
  put(0,-26,0,[[ft([8.4,0],[8.6,.6],[8,1],[8,3],[8.5,3.3],[8.5,4],[7.5,4],[7.5,2.6]),st],[ones(new THREE.CylinderGeometry(7.6,7.6,.3,48).translate(0,3,0)),wa],[ft([1.6,3],[1,4.5],[.8,8],[3.6,9.6],[3.8,10.1],[3.4,10.1],[0,9.4]),st],[ones(new THREE.SphereGeometry(1.1,20,14).scale(1,1.5,1).translate(0,11,0)),wa]]);
- solids.push({x:0,z:-26,r:8.6});occ.push([0,-26,8.6,0,4.2],[0,-26,3.9,8,12.8]);
+ occ.push([0,-26,8.6,0,4.2],[0,-26,3.9,8,12.8]);
  // parterre redondo al sureste: seto bajo y flores en anillos
  const hedge=tm('#3f9153','#1f5f4b'),soil=tm('#7a4d33','#4d2c22'),fl=[tm('#f5c93b','#c98a1e'),tm('#e2557a','#9c2f58'),tm('#fff6e6','#c9b8c9')],F_=[[ones(new THREE.TorusGeometry(8.4,1.1,10,56).rotateX(PI/2).scale(1,1.25,1).translate(0,1.1,0)),hedge],[ones(new THREE.CylinderGeometry(7.8,7.8,.8,40).translate(0,.4,0)),soil]];
  for(const[r,n,c]of[[6.2,22,0],[4.2,15,1],[2.2,8,2],[.1,1,0]])for(let i=0;i<n;i++){const a=i/n*PI*2;F_.push([ones(new THREE.SphereGeometry(.62,10,8).scale(1,.75,1).translate(sin(a)*r,1.75+(6.2-r)*.12,cos(a)*r)),fl[c]])}
- put(46,46,0,F_);solids.push({x:46,z:46,r:9.4});occ.push([46,46,9,0,2.6]);
+ put(46,46,0,F_);occ.push([46,46,9,0,2.6]);
  locales({tex,flat,tile});
  // seto que cierra el parque, abierto en las cuatro salidas
  for(let a=0;a<4;a++){const g=new THREE.TorusGeometry(121,2.6,8,70,HP-.17).rotateX(PI/2).scale(1,1.5,1).translate(0,2.6,0);put(0,0,-a*HP-.085-(HP-.17)*0,[[ones(g),hedge]])}
@@ -653,26 +653,78 @@ function buildWorld(){
   g.translate(0,h/2,0);const m=new THREE.MeshBasicMaterial({map:t}),dk=new THREE.MeshBasicMaterial({map:t,color:'#b9b4d6'}),G=new THREE.Group(),e=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:INK}));G.add(new THREE.Mesh(g,[dk,dk,m,m,m,m]),e);G.position.set(sin(a)*d,-.05,cos(a)*d);G.rotation.y=a+PI;world.add(G)}
 }
 
+/* ---------- física de cualquier lugar ----------
+ Nadie escribe colisiones a mano. Cada objeto que se coloca se apunta con registra(G) y su volumen sale de su propia malla: G.col es una lista de
+ cajas y cilindros en el espacio del objeto. De ahí se deducen, en cualquier lugar (café, parque, gimnasio, casa…):
+  · huella: por dónde no cabe un cuerpo de pie. Lo que está por encima de la cabeza o casi en el suelo no estorba; un toldo bajo, sí
+  · caminos: route() y seen_() rodean las huellas · free() saca al cuerpo de ellas
+  · brazos: unclip() no deja que crucen ninguna pieza cercana, ni las finas
+  · personas: nadie ocupa el sitio de otro; quien anda por un guion espera o rodea
+ Si un objeto cambia de sitio, mueve(G). invade() y solapan() miden lo que se atraviesa: las usan las pruebas. */
+let GB=null,GE=null;const ESTRE=2.25;   // GE: coste de los pasos estrechos; con menos de ESTRE no se cabe · rejilla de caminos; se rehace sola cuando cambia algo de sitio
+const COL=[],PASA=.5,ALTO=18.4,ANCHO=.6,GENTE=4.4;   // PASA: se pisa sin estorbar · ALTO: persona más alta · ANCHO: hueco de más junto a una pieza
+// volúmenes de una malla: caja o cilindro si lo es; lo curvo, hueco o raro se trocea en bloques de T
+const SIMPLE=/^(Box|Cylinder|Cone|Sphere|Lathe|Icosahedron|Circle)Geometry/,T_=3;
+function volumen(g){g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,d=b.max.z-b.min.z;if(SIMPLE.test(g.type)||max(w,d)<T_)return[{a:b.min.clone(),b:b.max.clone(),cil:!/^(Box|Buffer)/.test(g.type)&&abs(w-d)<.05*max(w,d)}];
+ const P=g.attributes.position,I=g.index,n=I?I.count:P.count,M=new Map(),k=i=>I?I.getX(i):i;for(let i=0;i<n;i+=3){const q=[0,1,2].map(j=>V(0,0,0).fromBufferAttribute(P,k(i+j))),c=q[0].clone().add(q[1]).add(q[2]).divideScalar(3),id=Math.floor(c.x/T_)+','+Math.floor(c.z/T_);let B_=M.get(id);if(!B_)M.set(id,B_={a:q[0].clone(),b:q[0].clone(),cil:false});for(const v of q){B_.a.min(v);B_.b.max(v)}}return[...M.values()]}
+function registra(G,vols){if(vols)G.col=vols;const H=G.col.filter(c=>c.b.y>PASA&&c.a.y<ALTO).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2,hx:(c.b.x-c.a.x)/2,hz:(c.b.z-c.a.z)/2,cil:c.cil}));
+ const den=(p,q)=>abs(p.x-q.x)+p.hx<=q.hx*(q.cil?.7:1)+.01&&abs(p.z-q.z)+p.hz<=q.hz*(q.cil?.7:1)+.01;G.pie=H.filter((p,i)=>!H.some((q,j)=>i!==j&&den(p,q)&&(!den(q,p)||j<i)));
+ G.rad=max(0,...G.pie.map(p=>hypot(abs(p.x)+p.hx,abs(p.z)+p.hz)));if(!COL.includes(G))COL.push(G);GB=null;return G}
+const mueve=()=>{GB=null};
+// distancia en planta a la pieza más cercana; _nx,_nz: hacia dónde se sale. fuera: piezas que no cuentan
+let _nx=0,_nz=0;function planta(x,z,lim=6,fuera){let m=lim;for(const G of COL){const px=x-G.position.x,pz=z-G.position.z;if(px*px+pz*pz>(G.rad+m)**2||fuera&&fuera.includes(G))continue;const c=cos(G.rotation.y),s=sin(G.rotation.y),lx=c*px-s*pz,lz=s*px+c*pz;
+  for(const p of G.pie){const a=lx-p.x,b=lz-p.z;let d,nx,nz;if(p.cil){const l=hypot(a,b)||.001;d=l-p.hx;nx=a/l;nz=b/l}else{const u=abs(a)-p.hx,v=abs(b)-p.hz;if(u<=0&&v<=0){d=max(u,v);nx=u>v?Math.sign(a)||1:0;nz=u>v?0:Math.sign(b)||1}else{const e=max(u,0),f=max(v,0);d=hypot(e,f);nx=Math.sign(a)*e/d;nz=Math.sign(b)*f/d}}
+   if(d<m){m=d;_nx=c*nx+s*nz;_nz=-s*nx+c*nz}}}return m}
+// ¿cabe un cuerpo a lo largo de este tramo? a pasos no mayores que lo que ya se sabe libre
+function tramoLibre(ax,az,bx,bz,m){const L=hypot(bx-ax,bz-az);if(L<.01)return true;const ux=(bx-ax)/L,uz=(bz-az)/L,d0=planta(ax,az,m);let pd=d0;for(let s=.3;s<L;){const d=planta(ax+ux*s,az+uz*s,m+6);if(d<m&&d<pd+(d0<m?0:9))return false;pd=d;s+=max(.35,d-m)}return planta(bx,bz,m)>=min(m,d0)-.01||L<.3}
+// lo mismo pero mirando la rejilla: instantáneo, para decidir en cada paso. Junto a la salida y la llegada se tolera estar pegado a algo
+function despejado(ax,az,bx,bz){if(!GB)rejilla();const L=hypot(bx-ax,bz-az),n=Math.ceil(L/.5);let sale=true;for(let i=0;i<=n;i++){const u=i/(n||1),s=u*L,e=GE[gx_(ax+(bx-ax)*u)*GW+gx_(az+(bz-az)*u)];if(!e)sale=false;else if(e>3?s>1.2&&L-s>1.2:!(sale&&s<4)&&L-s>2)return false}return true}
+// zancada que cabe aquí: cerca de algo, pasos cortos. Mira también un poco por delante
+const zancada=(P,a,v=0)=>{const d=min(planta(P.x,P.z,6),planta(P.x+sin(a)*2,P.z+cos(a)*2,6)+.6,planta(P.x+sin(a)*(2+v*.3),P.z+cos(a)*(2+v*.3),6)+1.6);return max(.55,(d-1.25)*.85)};
+const fueraDe=(x,z,m,fuera)=>{for(let k=0;k<4;k++){const d=planta(x,z,m,fuera);if(d>=m)break;x+=_nx*(m-d+.001);z+=_nz*(m-d+.001)}return[x,z]};
+// las demás personas que hay a la vista (las sentadas ocupan su silla)
+function gente(){const L=[];if(!LEAD||F)return L;const p=(g,s)=>{if(g!==fig&&g.visible){const q=s?sitioDe(g,V(0,0,0)):g.position;L.push({x:q.x,z:q.z,g})}};const de=g=>{const s=SV.d.find(s=>s.f===g);return s&&['baja','arrima','sentado','aparta','sube'].includes(s.st)};p(LEAD,de(LEAD));if(duo)p(MATE,de(MATE));for(const k in NPC)p(NPC[k].G);return L}
+const sinPisar=(x,z,R=GENTE)=>{for(const o of gente()){const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)||.01;if(d<R){const k=min(R-d,.14);x+=dx/d*k;z+=dz/d*k}}return[x,z]};   // si ya se pisan, se separan poco a poco
+// el tronco de quien está pegado, para que los brazos lo esquiven
+function pegados(){const L=[];for(const o of gente())if(hypot(o.x-fig.position.x,o.z-fig.position.z)<6.5){const N_=Object.values(NPC).find(n=>n.G===o.g),b=N_?N_.B:o.g===ELLA?HERB:HB;withA({B:b,fig:o.g},()=>{for(const[n,a,c,r]of CAPS){const m=wm_(n);L.push([a.clone().applyMatrix4(m),c.clone().applyMatrix4(m),r*fig.scale.x])}})}return L}
+/* ---------- volúmenes enteros: brazos y medidas ---------- */
+const _s1=V(0,0,0),_s2=V(0,0,0),_s3=V(0,0,0);let PCAP=null;
+function hondo(p,c){const hx=(c.b.x-c.a.x)/2,hy=(c.b.y-c.a.y)/2,hz=(c.b.z-c.a.z)/2,x=p.x-(c.a.x+c.b.x)/2,y=p.y-(c.a.y+c.b.y)/2,z=p.z-(c.a.z+c.b.z)/2,dy=abs(y)-hy,dx=c.cil?hypot(x,z)-hx:abs(x)-hx,dz=c.cil?-9:abs(z)-hz;return dx<0&&dy<0&&dz<0?max(dx,dy,dz):Math.sqrt(max(dx,0)**2+max(dy,0)**2+max(dz,0)**2)}
+const aPieza=(p,G,o)=>{const x=p.x-G.position.x,z=p.z-G.position.z,c=cos(G.rotation.y),s=sin(G.rotation.y);return o.set(c*x-s*z,p.y-G.position.y,s*x+c*z)};
+// piezas al alcance de los brazos, vistas desde el pecho: cada una solo empuja hacia el lado en que está el cuerpo, así ni una pared fina se cruza
+function alcance(pecho,R=6.5,fuera){const L=[];for(const G of COL){if(fuera&&fuera.includes(G)||hypot(G.position.x-pecho.x,G.position.z-pecho.z)>(G.radT??=max(0,...G.col.map(p=>hypot(max(abs(p.a.x),abs(p.b.x)),max(abs(p.a.z),abs(p.b.z))))))+R)continue;const q=aPieza(pecho,G,V(0,0,0));for(const c of G.col)if(hondo(q,c)<R)L.push({G,c,q})}return L}
+function empuja(p,r,L,s){for(const{G,c,q}of L){aPieza(_s3.copy(p).add(s),G,_s1);const cx=(c.a.x+c.b.x)/2,cy=(c.a.y+c.b.y)/2,cz=(c.a.z+c.b.z)/2,hx=(c.b.x-c.a.x)/2,hy=(c.b.y-c.a.y)/2,hz=(c.b.z-c.a.z)/2,x=_s1.x-cx,y=_s1.y-cy,z=_s1.z-cz,X=q.x-cx,Y=q.y-cy,Z=q.z-cz;let m=9,ax_=0,az_=0,ay_=0;
+  const prueba=(e,a,b,d)=>{if(e>0&&e<m){m=e;ax_=a;ay_=b;az_=d}};
+  if(c.cil){const l=hypot(x,z),lq=hypot(X,Z);if(l>hx+r||abs(y)>hy+r)continue;if(lq>hx)prueba(hx+r-l,l>.05?x/l:X/lq,0,l>.05?z/l:Z/lq)}
+  else{if(abs(x)>hx+r&&(abs(X)<=hx||x*X>0)||abs(y)>hy+r||abs(z)>hz+r&&(abs(Z)<=hz||z*Z>0))continue;const sx=Math.sign(X),sz=Math.sign(Z);if(abs(X)>hx&&abs(z)<=hz+r)prueba(hx+r-x*sx,sx,0,0);if(abs(Z)>hz&&abs(x)<=hx+r)prueba(hz+r-z*sz,0,0,sz)}
+  if(abs(Y)>hy)prueba(hy+r-y*Math.sign(Y),0,Math.sign(Y),0);
+  if(m<9){const C=cos(G.rotation.y),K=sin(G.rotation.y);s.x+=(C*ax_+K*az_)*m;s.y+=ay_*m;s.z+=(-K*ax_+C*az_)*m}}return s}
+// cápsulas de un cuerpo cualquiera, en el mundo
+function cuerpoDe(P){PCAP??=[...CAPS,...LCAP.map(c=>c.slice(0,4)),...['','L'].map(f=>{const m=v=>f?V(-v.x,v.y,v.z):v;return['arm'+f,m(vv(SR)),m(vv(ER)),.42]})];return withA(P,()=>{fig.updateMatrixWorld(true);const s=fig.scale.x;return PCAP.map(([n,a,b,r])=>{const m=wm_(n);return{n,a:a.clone().applyMatrix4(m),b:b.clone().applyMatrix4(m),r:r*s}})})}
+// informe: qué parte del cuerpo entra en qué pieza, y cuánto
+function invade(P,tol=.12){const R=[];for(const c of cuerpoDe(P))for(const G of COL){if(hypot(G.position.x-c.a.x,G.position.z-c.a.z)>60)continue;for(let i=0;i<=4;i++){aPieza(_s1.lerpVectors(c.a,c.b,i/4),G,_s1);G.col.forEach((k,j)=>{const d=c.r-hondo(_s1,k);if(d>tol)R.push([d,c.n,G.nom||COL.indexOf(G),j])})}}return R}
+const solapan=(A,B_)=>{let m=0,q='';const a=cuerpoDe(A),b=cuerpoDe(B_);for(const x of a)for(const y of b){let d=1e9;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)d=min(d,_s1.lerpVectors(x.a,x.b,i/4).distanceTo(_s2.lerpVectors(y.a,y.b,j/4)));d=x.r+y.r-d;if(d>m){m=d;q=x.n+'/'+y.n}}return[m,q]};
+// ¿se llega andando a este punto? sirve para revisar un lugar recién diseñado: una puerta estrecha o un dintel bajo lo dejan aislado
+const accesible=(x,z)=>{route(null,0,0,0);return!GB[gx_(x)*GW+gx_(z)]};
 /* ---------- los locales del noreste: café con sala y heladería ----------
  Coordenadas del local: x a lo largo de la fachada, z hacia la plaza. La sala se abre como una casa de muñecas: al entrar, el tejado se recoge
  y cada pared baja cuando la cámara queda detrás de ella. */
-const CAFE={d:62,ry:-PI/4,x0:-32,x1:8,z0:-15,z1:9,puerta:-12};CAFE.x=CAFE.d*Math.SQRT1_2;CAFE.z=-CAFE.x;
+const CAFE={d:62,ry:-PI/4,x0:-34.5,x1:10.5,z0:-18,z1:10,puerta:-12};CAFE.x=CAFE.d*Math.SQRT1_2;CAFE.z=-CAFE.x;
 const cafeAt=(x,z)=>[CAFE.x+cos(CAFE.ry)*x+sin(CAFE.ry)*z,CAFE.z-sin(CAFE.ry)*x+cos(CAFE.ry)*z],cafeIn=(x,z)=>{x-=CAFE.x;z-=CAFE.z;return[cos(CAFE.ry)*x-sin(CAFE.ry)*z,sin(CAFE.ry)*x+cos(CAFE.ry)*z]};
 // mesas: R radio · D del centro a quien está sentado · E al que se pone en pie · C de la persona al centro de su silla
-const MESA={R:3.4,D:2.7,E:4.6,C:3.1,y:7.2},MESAS=[{x:-22,z:1.5},{x:-1.8,z:1.5}],SILLA_Y=4.4,PAREDES=[],SOL2=[];let TEJADO=null,dentro=false;
+const MESA={R:3.4,D:2.7,E:5,C:3.1,y:7.2},MESAS=[{x:-24,z:3.6},{x:0,z:3.6}],SILLA_Y=4.4,LADO=4.6,PAREDES=[],SOL2=[];let TEJADO=null,BARRA=null,PUESTO=null,dentro=false;
 const VCM=toon('#ffffff','#8b7aa2',{vc:1,gloss:.35});VCM.prop=true;const VCI=inkM(.055);
 const unos=g=>{g.setAttribute('ao',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1));return g};
 // une piezas de colores en una malla con su tinta y su sombra
 function pieza(L,o={}){const G=new THREE.Group(),P=L.map(([g,c])=>[g.index?g.toNonIndexed():g,new THREE.Color(c)]),n=P.reduce((s,[g])=>s+g.attributes.position.count,0),g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let i=0;
  for(const[q,c]of P){pos.set(q.attributes.position.array,i*3);nor.set(q.attributes.normal.array,i*3);for(let k=0;k<q.attributes.position.count;k++)col.set([c.r,c.g,c.b],(i+k)*3);i+=q.attributes.position.count}
- g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));unos(g);return vestir(G,g,o)}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));unos(g);G.col=L.flatMap(([g])=>volumen(g));return vestir(G,g,o)}
 function vestir(G,g,o={}){g.computeBoundingSphere();const m=new THREE.Mesh(g,VCM);G.add(m);if(o.ink!==0){const k=new THREE.Mesh(g,o.ink||VCI);winks.push(k);G.add(k)}if(o.sh!==0){const s=new THREE.Mesh(thin(g,.12),shMat);s.frustumCulled=false;G.add(s)}G.malla=m;return G}
 const caja=(w,h,d,x,y,z,rx=0)=>{const g=new THREE.BoxGeometry(w,h,d);if(rx)g.rotateX(rx);return g.translate(x,y,z)},cil=(a,b,h,x,y,z,n=16)=>new THREE.CylinderGeometry(a,b,h,n).translate(x,y,z),bola=(r,x,y,z,sy=1)=>new THREE.SphereGeometry(r,16,12).scale(1,sy,1).translate(x,y,z);
-const enLocal=(G,x=0,z=0,ry=0)=>{const[a,b]=cafeAt(x,z);G.position.set(a,0,b);G.rotation.y=CAFE.ry+ry;world.add(G);return G};
-const muro=(x,z,r=.7)=>{const[a,b]=cafeAt(x,z);solids.push({x:a,z:b,r})},fila=(xa,za,xb,zb,r=.7,p=1.6)=>{const n=Math.ceil(hypot(xb-xa,zb-za)/p);for(let i=0;i<=n;i++)muro(lerp(xa,xb,i/n),lerp(za,zb,i/n),r)};
+const enLocal=(G,x=0,z=0,ry=0)=>{const[a,b]=cafeAt(x,z);G.position.set(a,0,b);G.rotation.y=CAFE.ry+ry;world.add(G);if(G.col)registra(G);return G};
 const tapa=(x,z,r,lo,hi)=>{const[a,b]=cafeAt(x,z),o=[a,b,r,lo,hi];o.cafe=1;occ.push(o)};
 function locales({tex,flat,tile}){
- const{x0,x1,z0,z1,puerta:pu}=CAFE,W='#f3d9a8',W2='#2f7f79',WD='#b9793f',DK='#3a2a35',RD='#d8392f',CR='#fff3dc',ST='#cbd5de',IR='#3a3646',H=20,xm=(x0+x1)/2,zm=(z0+z1)/2,lx=x1-x0,lz=z1-z0;
+ const{x0,x1,z0,z1,puerta:pu}=CAFE,W='#f3d9a8',W2='#2f7f79',WD='#b9793f',DK='#3a2a35',RD='#d8392f',CR='#fff3dc',ST='#cbd5de',IR='#3a3646',H=25,xm=(x0+x1)/2,zm=(z0+z1)/2,lx=x1-x0,lz=z1-z0;
  const plano=(w,h,x,y,z,m)=>{const[a,b]=cafeAt(x,z);flat(new THREE.PlaneGeometry(w,h),m,y,a,b,CAFE.ry)};
  plano(lx,lz,xm,-.045,zm,new THREE.MeshBasicMaterial({map:tex(256,256,lx/8,lz/8,g=>{g.fillStyle='#f7ead0';g.fillRect(0,0,256,256);g.fillStyle='#c9856a';g.fillRect(0,0,128,128);g.fillRect(128,128,128,128);g.strokeStyle='#8a5648';g.lineWidth=3;g.strokeRect(0,0,128,128);g.strokeRect(128,128,128,128)})}));
  // paredes: grupo que baja, con su normal hacia fuera
@@ -680,39 +732,38 @@ function locales({tex,flat,tile}){
  const letrero=(G,w,h,x,y,z,ry,f)=>{const t=tex(512,Math.round(512*h/w),1,1,f),o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));document.fonts?.load('40px Bangers').then(()=>{f(t.image.getContext('2d'));t.needsUpdate=true}).catch(()=>{});o.position.set(x,y,z);o.rotation.y=ry;G.add(o);return o};
  const L=[[caja(lx,H,.8,xm,H/2,z0),W],[caja(lx,6,1.1,xm,3,z0),W2]];for(const y of[12,15.6])L.push([caja(19,.4,1.6,-20.5,y,z0+1.2),WD]);
  for(let i=0;i<10;i++){L.push([cil(.5,.4,.95,-29+i*1.85,12.7,z0+1.2,10),i%3?CR:RD],[cil(.42,.42,i%2?1.9:1.4,-29+i*1.85,16.6,z0+1.2,10),['#4faa5a','#e9853a','#6fd0e0','#d8392f'][i%4]])}
- const back=pared(L,[0,-1],[xm,z0]);
+ const back=pared(L,[0,-1],[xm,z0]);back.nom='fondo';
  letrero(back,11,7.6,-2.2,13.6,z0+.5,0,g=>{const w=512,h=354;g.fillStyle='#2a2230';g.fillRect(0,0,w,h);g.strokeStyle='#b9793f';g.lineWidth=18;g.strokeRect(9,9,w-18,h-18);g.fillStyle='#ffd84a';g.font='58px Bangers, Impact, sans-serif';g.textAlign='center';g.fillText('MENÚ',w/2,76);g.fillStyle='#fff3dc';g.font='40px Bangers, Impact, sans-serif';g.textAlign='left';[['Café','1,50'],['Zumo','2,50'],['Refresco','2,20'],['Burger y patatas','9,00']].forEach(([a,b],i)=>{g.textAlign='left';g.fillText(a,40,140+i*54);g.textAlign='right';g.fillText(b,w-40,140+i*54)})});
  const lado=(x,s)=>{const G=pared([[caja(.8,H,lz,x,H/2,zm),W],[caja(1.1,6,lz,x,3,zm),W2],[caja(.5,5.4,7,x-s*.45,13,-2),WD]],[s,0],[x,zm]);letrero(G,6.2,4.6,x-s*.75,13,-2,-s*HP,s>0?g=>{g.fillStyle='#6fc6d8';g.fillRect(0,0,512,380);g.fillStyle='#f5c93b';g.beginPath();g.arc(380,100,52,0,7);g.fill();g.fillStyle='#3f9153';g.beginPath();g.moveTo(0,380);g.lineTo(0,260);g.quadraticCurveTo(160,150,300,270);g.quadraticCurveTo(420,200,512,280);g.lineTo(512,380);g.fill()}:g=>{g.fillStyle='#fff3dc';g.fillRect(0,0,512,380);g.fillStyle='#d8392f';g.beginPath();g.moveTo(150,130);g.lineTo(340,130);g.lineTo(315,290);g.lineTo(175,290);g.fill();g.lineWidth=20;g.strokeStyle='#d8392f';g.beginPath();g.arc(345,200,42,-1.4,1.6);g.stroke();g.strokeStyle='#17131c';g.lineWidth=9;for(const x of[205,245,285]){g.beginPath();g.moveTo(x,105);g.bezierCurveTo(x-22,80,x+22,60,x,30);g.stroke()}})};
  lado(x0,-1);lado(x1,1);
  // fachada: zócalo, ventanales, puerta abierta y toldo
- const a=pu-4.5,b=pu+4.5,F_=[[caja(a-x0,5.5,.8,(a+x0)/2,2.75,z1),W2],[caja(x1-b,5.5,.8,(x1+b)/2,2.75,z1),W2],[caja(lx,4,.8,xm,18,z1),W]];for(const x of[x0+.4,a-.3,b+.3,x1-.4])F_.push([caja(1,16.4,1,x,8.2,z1),WD]);for(const x of[(x0+a)/2,(b+x1)/2])F_.push([caja(.4,10.6,.4,x,10.8,z1),WD]);
+ const a=pu-6,b=pu+6,F_=[[caja(a-x0,5.5,.8,(a+x0)/2,2.75,z1),W2],[caja(x1-b,5.5,.8,(x1+b)/2,2.75,z1),W2],[caja(lx,5.4,.8,xm,22.3,z1),W]];for(const x of[x0+.4,a-.3,b+.3,x1-.4])F_.push([caja(1,19.8,1,x,9.9,z1),WD]);for(const x of[(x0+a)/2,(b+x1)/2])F_.push([caja(.4,14,.4,x,12.8,z1),WD]);
  for(const[p,q]of[[x0,a],[b,x1]])F_.push([caja(q-p,.6,1.5,(p+q)/2,5.7,z1),WD]);
- for(let i=0;i<20;i++){const x=x0+1+i*2,c=i%2?CR:RD;F_.push([caja(2,.35,4.6,x,16.1,z1+2.5,.34),c],[caja(2,1.2,.3,x,14.7,z1+4.6),c])}
- const front=pared(F_,[0,1],[xm,z1]);
- TEJADO=pieza([[caja(lx+2,1.2,lz+2,0,H+.6,lz/2),WD],[caja(15,5,.7,pu-xm,H+3.6,lz+.2),IR]],{sh:0});enLocal(TEJADO,xm,z0);
+ for(let i=0;i<20;i++){const w=lx/20,x=x0+w*(i+.5),c=i%2?CR:RD;F_.push([caja(w,.35,4.6,x,20.8,z1+2.5,.34),c],[caja(w,1.2,.3,x,19.4,z1+4.6),c])}
+ pared(F_,[0,1],[xm,z1]).nom='fachada';
+ TEJADO=pieza([[caja(lx+2,1.2,lz+2,0,H+.6,lz/2),WD],[caja(15,5,.7,pu-xm,H+3.6,lz+.2),IR]],{sh:0});enLocal(TEJADO,xm,z0).nom='tejado';
  letrero(TEJADO,14,4.2,pu-xm,H+3.6,lz+.62,0,g=>{g.fillStyle='#fff3dc';g.fillRect(0,0,512,154);g.font='122px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#17131c';g.strokeText('CAFÉ',256,84);g.fillStyle='#d8392f';g.fillText('CAFÉ',256,84)});
  // barra en L, con cafetera, grifo y taburetes para el camarero
  const B_=[[caja(21.5,9,2,-20.2,4.5,-9),W2],[caja(22.4,.7,2.8,-20.2,9.35,-9),WD],[caja(4.6,3,2.2,-26,11.2,-9),ST],[caja(5,.6,2.6,-26,12.9,-9),RD],[cil(.16,.16,2.4,-15.5,10.9,-9,8),ST],[caja(.4,.4,1.3,-15.5,12,-8.6),ST],[bola(1.1,-20.5,10,-9,.9),'#e9853a'],[cil(1.4,1,.6,-20.5,9.95,-9),CR]];for(let i=0;i<10;i++)B_.push([caja(.3,7.4,.2,-30+i*2.15,4.4,-7.95),WD]);
- enLocal(pieza(B_));
- fila(x0,z0,x1,z0);fila(x0,z0,x0,z1);fila(x1,z0,x1,z1);fila(x0,z1,a,z1);fila(b,z1,x1,z1);fila(-31,-9,-10,-9,1.4,2);fila(-10,-9,-10,-14,1,1.6);
- for(const x of[-26,-17,-8,2])for(const z of[-8.5,2.5])tapa(x,z,6.8,0,21);
+ (BARRA=enLocal(pieza(B_))).nom='barra';
+  for(const x of[-26,-17,-8,2])for(const z of[-8.5,2.5])tapa(x,z,6.8,0,21);
  // plantas en las esquinas
- for(const[x,z]of[[4.8,-11.8]]){enLocal(pieza([[cil(1.2,.9,2.4,0,1.2,0),'#c9654a'],[bola(1.5,0,4,0,1.35),'#4faa5a'],[bola(1,.9,5.4,.3,1.1),'#77bd4b']]),x,z);muro(x,z,1.1)}
+ for(const[x,z]of[[7.6,-15]]){enLocal(pieza([[cil(1.2,.9,2.4,0,1.2,0),'#c9654a'],[bola(1.5,0,4,0,1.35),'#4faa5a'],[bola(1,.9,5.4,.3,1.1),'#77bd4b']]),x,z)}
  // mesas y sillas
- for(const M of MESAS){enLocal(pieza([[cil(MESA.R,MESA.R,.4,0,MESA.y-.2,0,36),CR],[cil(MESA.R+.06,MESA.R+.06,.18,0,MESA.y-.3,0,36),RD],[cil(.35,.35,6.8,0,3.5,0,12),IR],[cil(1.0,1.25,.35,0,.18,0,20),IR],[cil(.3,.36,.9,0,MESA.y+.45,0,10),'#6fd0e0'],[bola(.42,0,MESA.y+1.35,0),'#e2557a']]),M.x,M.z);muro(M.x,M.z,2.6);
-  M.s=[-1,1].map(s=>{const c=[[caja(2.7,.4,2.7,0,SILLA_Y-.2,0),RD],[caja(2.7,2.3,.35,0,7.6,-1.45),RD]];for(const u of[-1,1])c.push([caja(.32,8.6,.32,u*1.15,4.3,-1.4),IR],[caja(.32,4,.32,u*1.15,2,1.1),IR]);const G=enLocal(pieza(c),M.x+s*(MESA.D+MESA.C-.4),M.z,-s*HP);muro(M.x+s*5.6,M.z,1.4);return{s,G,M,u:MESA.D+MESA.C-.4,v:null}})}
+ for(const M of MESAS){enLocal(pieza([[cil(MESA.R,MESA.R,.4,0,MESA.y-.2,0,36),CR],[cil(MESA.R+.06,MESA.R+.06,.18,0,MESA.y-.3,0,36),RD],[cil(.35,.35,6.8,0,3.5,0,12),IR],[cil(1.0,1.25,.35,0,.18,0,20),IR],[cil(.3,.36,.9,0,MESA.y+.45,0,10),'#6fd0e0'],[bola(.42,0,MESA.y+1.35,0),'#e2557a']]),M.x,M.z).nom='mesa';M.G=COL[COL.length-1];M.at=cafeAt;M.ry=CAFE.ry;
+  M.s=[-1,1].map(s=>{const c=[[caja(2.7,.4,2.7,0,SILLA_Y-.2,0),RD],[caja(2.7,2.3,.35,0,7.6,-1.45),RD]];for(const u of[-1,1])c.push([caja(.32,8.6,.32,u*1.15,4.3,-1.4),IR],[caja(.32,4,.32,u*1.15,2,1.1),IR]);const G=enLocal(pieza(c),M.x+s*(MESA.D+MESA.C-.4),M.z,-s*HP);G.nom='silla';return{s,G,M,u:MESA.D+MESA.C-.4,v:null}})}
  // sombra del café: solo cae hacia fuera, así la sala queda limpia
  {const dx=-SUN.x/SUN.y*H,dz=-SUN.z/SUN.y*H,E=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(p=>cafeAt(...p)),I=[],cx=E.reduce((s,p)=>s+p[0],0)/4,cz=E.reduce((s,p)=>s+p[1],0)/4;for(let i=0;i<4;i++){const p=E[i],q=E[(i+1)%4],mx=(p[0]+q[0])/2-cx,mz=(p[1]+q[1])/2-cz,l=hypot(q[0]-p[0],q[1]-p[1]),nx=(q[1]-p[1])/l,nz=-(q[0]-p[0])/l,s=Math.sign(nx*mx+nz*mz);if((nx*dx+nz*dz)*s<=0)continue;const r=[q[0]+dx,q[1]+dz],t=[p[0]+dx,p[1]+dz];for(const v of[p,q,r,p,r,t])I.push(v[0],0,v[1])}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(I,3));const m=new THREE.Mesh(g,shMat);m.frustumCulled=false;world.add(m)}
  heladeria({pared,letrero,plano,tile})}
 const SABOR={fresa:['Fresa','#f48fa8'],choco:['Chocolate','#7a4a30'],vainilla:['Vainilla','#ffe9a8'],menta:['Menta','#8fe0bd']},HEL={x:25.6,z:-4.4,cola:[22.6,28.6],zc:2.9};
-function heladeria({letrero}){const PK='#f7b6c6',MT='#9fe0cf',CR='#fff6e6',WD='#b9793f',ST='#cbd5de',x0=13,x1=31,xm=22,L=[[caja(18,20,.8,xm,10,-15),MT],...[x0,x1].flatMap(x=>[[caja(.8,20,5,x,10,-12.5),MT],[caja(.8,9,8,x,4.5,-6),MT]]),[caja(18,8.8,.8,xm,4.4,-.4),PK],[caja(19,.6,3.2,xm,9.1,-1.2),CR],[caja(18,2.2,.8,xm,18.9,-1.6),PK],[caja(20,1.1,15.6,xm,20.5,-8),CR],[caja(.6,11,.6,x0+.1,14.5,-1.2),CR],[caja(.6,11,.6,x1-.1,14.5,-1.2),CR],[caja(8.4,.5,2.4,17.8,9.6,-1.3),ST]];
- for(let i=0;i<9;i++){L.push([caja(2,.35,2.6,x0+1+i*2,18,.1,.34),i%2?CR:PK],[caja(2,1.1,.3,x0+1+i*2,17,1.35),i%2?CR:PK],[caja(.9,6.6,.2,x0+1.4+i*1.9,4.2,.1),i%2?CR:MT])}
+function heladeria({letrero}){const PK='#f7b6c6',MT='#9fe0cf',CR='#fff6e6',WD='#b9793f',ST='#cbd5de',x0=13,x1=31,xm=22,L=[[caja(18,22,.8,xm,11,-15),MT],...[x0,x1].flatMap(x=>[[caja(.8,22,5,x,11,-12.5),MT],[caja(.8,9,8,x,4.5,-6),MT]]),[caja(18,8.8,.8,xm,4.4,-.4),PK],[caja(19,.6,3.2,xm,9.1,-1.2),CR],[caja(18,2.2,.8,xm,20.9,-1.6),PK],[caja(20,1.1,15.6,xm,22.5,-8),CR],[caja(.6,13,.6,x0+.1,15.5,-1.2),CR],[caja(.6,13,.6,x1-.1,15.5,-1.2),CR],[caja(8.4,.5,2.4,17.8,9.6,-1.3),ST]];
+ for(let i=0;i<9;i++){L.push([caja(2,.35,2.6,x0+1+i*2,20.2,.1,.34),i%2?CR:PK],[caja(2,1.1,.3,x0+1+i*2,19.2,1.35),i%2?CR:PK],[caja(.9,6.6,.2,x0+1.4+i*1.9,4.2,.1),i%2?CR:MT])}
  Object.values(SABOR).forEach(([,c],i)=>L.push([bola(.95,14.8+i*2,9.9,-1.3,.85),c]));
  // cucurucho gigante en el tejado
- L.push([new THREE.CylinderGeometry(2.1,.3,6,16).translate(xm,24,-6),'#e0a458'],[bola(2.5,xm,28,-6),'#f48fa8'],[bola(2,xm,31,-6),'#fff6e6'],[bola(.6,xm,33.1,-6),'#d8392f']);
- const G=enLocal(pieza(L));letrero(G,12,3.3,xm,22.7,-.2,0,g=>{g.fillStyle='#fff6e6';g.fillRect(0,0,512,140);g.font='104px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=11;g.strokeStyle='#17131c';g.strokeText('HELADOS',256,76);g.fillStyle='#e2557a';g.fillText('HELADOS',256,76)});
- fila(x0,-15,x0,-1);fila(x1,-15,x1,-1);fila(x0,-15,x1,-15);fila(x0,-1,x1,-1,1.2);for(const x of[17.5,26.5]){const[a,b]=cafeAt(x,-8.5);occ.push([a,b,6.8,0,22])}{const[a,b]=cafeAt(xm,-6);occ.push([a,b,2.4,20,34])}}
+ L.push([new THREE.CylinderGeometry(2.1,.3,6,16).translate(xm,26,-6),'#e0a458'],[bola(2.5,xm,30,-6),'#f48fa8'],[bola(2,xm,33,-6),'#fff6e6'],[bola(.6,xm,35.1,-6),'#d8392f']);
+ const G=PUESTO=enLocal(pieza(L));G.nom='heladeria';letrero(G,12,3.3,xm,24.7,-.2,0,g=>{g.fillStyle='#fff6e6';g.fillRect(0,0,512,140);g.font='104px Bangers, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=11;g.strokeStyle='#17131c';g.strokeText('HELADOS',256,76);g.fillStyle='#e2557a';g.fillText('HELADOS',256,76)});
+ for(const x of[17.5,26.5]){const[a,b]=cafeAt(x,-8.5);occ.push([a,b,6.8,0,22])}{const[a,b]=cafeAt(xm,-6);occ.push([a,b,2.4,22,36])}}
 // lo que estorba a la cámara: con los nuestros dentro, el café no cuenta porque se abre
 let occD=null;const occ_=()=>dentro?occD??=occ.filter(o=>!o.cafe):occ;
 function casa(dt){const P=LEAD.position,[x,z]=cafeIn(P.x,P.z),C=CAFE;dentro=x>C.x0&&x<C.x1&&z>C.z0&&z<C.z1+.4;const k=1-Math.exp(-dt*7);
@@ -848,9 +899,11 @@ const CAPS=[['chest',V(-.5,12.95,-.08),V(.5,12.95,-.08),1.12],['chest',V(-.42,12
 const wm_=n=>_bm.multiplyMatrices(B[n].matrixWorld,skel.boneInverses[ix[n]]),_bm=new THREE.Matrix4(),_k1=V(0,0,0),_k2=V(0,0,0),rotW=(b,D)=>{const p=b.parent.getWorldQuaternion(Q());b.quaternion.premultiply(p.clone().invert().multiply(D).multiply(p))};
 // el brazo sale de donde estaba y avanza hacia lo pedido a un paso limitado: así rodea el cuerpo en vez de cruzarlo
 const stepTo=(o,g,m)=>{const a=o.angleTo(g);return a<=m?g.clone():o.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(o,g),m/a))};
-let ARM={},FAT=0;function unclip(st=ARM,dt=0){fig.updateMatrixWorld(true);const W=CAPS.map(([n,a,b,r])=>{const m=wm_(n);return[a.clone().applyMatrix4(m),b.clone().applyMatrix4(m),r*fig.scale.x+FAT]}).concat(XC||[]),cq=B.chest.getWorldQuaternion(Q()),fz=V(0,0,1).applyQuaternion(cq);
+// lo que se está tocando a propósito no empuja: la mesa y la silla de quien está sentado, lo que alcanza un empleado
+const manejo=()=>sit?[sit.M.G,...sit.M.s.map(h=>h.G)]:fig.toca;
+let ARM={},FAT=0;function unclip(st=ARM,dt=0){fig.updateMatrixWorld(true);const W=CAPS.filter(c=>!(AT.co>0&&(c[0]==='head'||c[0]==='neck'))).map(([n,a,b,r])=>{const m=wm_(n);return[a.clone().applyMatrix4(m),b.clone().applyMatrix4(m),r*fig.scale.x+FAT-(AT.co>0?.25:0)]}).concat(XC||pegados()),cq=B.chest.getWorldQuaternion(Q()),fz=V(0,0,1).applyQuaternion(cq);
  // saca un punto de todas las cápsulas; si va casi por el centro, sale hacia delante
- const out=(p,r,first)=>{const s=V(0,0,0);for(let i=first;i<W.length;i++){const[a,b,R]=W[i];_k1.copy(b).sub(a);const u=clamp(_k2.copy(p).add(s).sub(a).dot(_k1)/_k1.lengthSq(),0,1);_k2.copy(p).add(s).sub(a).addScaledVector(_k1,-u);if(i<6){const z=_k2.dot(fz);if(z>-.35)_k2.addScaledVector(fz,.35*ss(-.35,.1,z))}const l=_k2.length()||.01,e=R+r-l;if(e>0)s.addScaledVector(_k2,e/l)}return s};
+ const out=(p,r,first)=>{const s=V(0,0,0);for(let i=first;i<W.length;i++){const[a,b,R]=W[i];_k1.copy(b).sub(a);const u=clamp(_k2.copy(p).add(s).sub(a).dot(_k1)/_k1.lengthSq(),0,1);_k2.copy(p).add(s).sub(a).addScaledVector(_k1,-u);if(i<6){const z=_k2.dot(fz);if(z>-.35)_k2.addScaledVector(fz,.35*ss(-.35,.1,z))}const l=_k2.length()||.01,e=R+r-l;if(e>0)s.addScaledVector(_k2,e/l)}return VN.length?empuja(p,r-.06,VN,s):s},VN=alcance(_a.setFromMatrixPosition(B.chest.matrixWorld).clone(),6.5,manejo());
  for(const f of['','L']){const S=V(0,0,0).setFromMatrixPosition(B['arm'+f].matrixWorld),E0=V(0,0,0).setFromMatrixPosition(B['fore'+f].matrixWorld),W0=V(0,0,0).setFromMatrixPosition(B['hand'+f].matrixWorld),E=E0.clone(),H=W0.clone(),la=S.distanceTo(E),lb=E.distanceTo(H);let mv_=false;const c=st[f],ci=cq.clone().invert(),tu=E.clone().sub(S).normalize().applyQuaternion(ci),tf=H.clone().sub(E).normalize().applyQuaternion(ci);
   if(c&&dt>0&&dt<.12){const mu=max(9*dt,1.6*c.tu.angleTo(tu)),mf=max(12*dt,1.6*c.tf.angleTo(tf));if(c.u.angleTo(tu)>mu||c.f.angleTo(tf)>mf){mv_=true;E.copy(stepTo(c.u,tu,mu)).applyQuaternion(cq).multiplyScalar(la).add(S);H.copy(stepTo(c.f,tf,mf)).applyQuaternion(cq).multiplyScalar(lb).add(E)}}
   const keep=()=>st[f]={tu,tf,u:E.clone().sub(S).normalize().applyQuaternion(ci),f:H.clone().sub(E).normalize().applyQuaternion(ci)};
@@ -1025,7 +1078,7 @@ function rebase(A,P){const o=OFF,x=P[o.h],z=P[o.h+2],y=A.fig.rotation.y,q=A.fig.
 const pick=a=>a[Math.floor(rnd()*a.length)];
 function duel(){if(F){if(F.st!=='fuera')endDuel();return}if(!ATK.jab.D)measure();
  // dirección con más sitio, a ser posible de lado a la cámara
- const P=fig.position,cy=camYaw();let best=-1e9,yaw=0;for(let i=0;i<16;i++){const a=cy+PI/2+i*PI/8;let c=12;for(let s=-8;s<=18;s+=2){const x=P.x+sin(a)*s,z=P.z+cos(a)*s;for(const o of obst())c=min(c,hypot(x-o.x,z-o.z)-o.r-2);c=min(c,BOUND-hypot(x,z))}const v=min(c,4)*2-2.2*abs(cos(a-cy));if(v>best){best=v;yaw=a}}
+ const P=fig.position,cy=camYaw();let best=-1e9,yaw=0;for(let i=0;i<16;i++){const a=cy+PI/2+i*PI/8;let c=12;for(let s=-8;s<=18;s+=2){const x=P.x+sin(a)*s,z=P.z+cos(a)*s;for(const o of obst())c=min(c,hypot(x-o.x,z-o.z)-o.r-2);c=min(c,planta(x,z,c+2.6)-2.6,BOUND-hypot(x,z))}const v=min(c,4)*2-2.2*abs(cos(a-cy));if(v>best){best=v;yaw=a}}
  if(opt.walk)toggle('walk',false);dest=null;hold=null;facing=null;greet=0;nextA=null;spd=0;wm=0;RUN=0;mark.visible=false;
  const mk=(b,f,o)=>({B:b,fig:f,hp:100,P:null,from:null,C:null,k:'',ct:9,fd:.1,o,vx:0,vz:0,ph:0,mix:1,wait:0}),her=mk(B,fig,0),rob=mk(RB,rfig,1.7);her.mix=0;her.fat=FAT;her.q0=ALL.map(k=>B[k].quaternion.clone());her.h0=B.hips.position.clone();act=null;
  rfig.visible=true;rfig.scale.setScalar(1);const[x,z]=free(P.x+sin(yaw)*9,P.z+cos(yaw)*9);rfig.position.set(x,42,z);rfig.rotation.y=yaw+PI;setC(rob,'aire',0);
@@ -1149,24 +1202,29 @@ let wm=0,phase=0,lt=0,dest=null,facing=null,spd=0,stuck=0,bestD=1e9,wanderT=0;le
 const obst=()=>dyn.length?dyn.concat(solids):solids;
 let mark=new THREE.Group();{const a=new THREE.Mesh(new THREE.RingGeometry(1.0,1.75,40),solid('#17131c')),b=new THREE.Mesh(new THREE.RingGeometry(1.15,1.6,40),solid('#d8392f')),c=new THREE.Mesh(new THREE.CircleGeometry(.35,20),solid('#d8392f'));b.position.z=.01;mark.add(a,b,c);mark.rotation.x=-PI/2;mark.position.y=.0;mark.visible=false;S.add(mark)}
 const camYaw=()=>Math.atan2(cam.position.x-fig.position.x,cam.position.z-fig.position.z);
-const free=(x,z,m=1.9)=>{const L=obst();for(let k=0;k<3;k++)for(const o of L){const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)||.01,R=o.r+m;if(d<R){x=o.x+dx/d*R;z=o.z+dz/d*R}}const d=hypot(x,z);return d>BOUND?[x/d*BOUND,z/d*BOUND]:[x,z]};
-const go=(x,z)=>{let[a,b]=free(x,z);{const k=route(null,0,a,b);if(k>=0){const X=gv(Math.floor(k/GW)),Z=gv(k%GW);if(hypot(X-a,Z-b)>1.6)a=X,b=Z}}if(!dest||hypot(dest[0]-a,dest[1]-b)>1){bestD=1e9;stuck=0}{const n=dest&&hypot(dest[0]-a,dest[1]-b)<=1?dest.n:0;dest=[a,b];dest.n=n}facing=null};
+const free=(x,z,m=1.9)=>{[x,z]=fueraDe(x,z,m<1.9?m:max(2.3,min(m,2.5)));const L=obst();for(let k=0;k<3;k++)for(const o of L){const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)||.01,R=o.r+m;if(d<R){x=o.x+dx/d*R;z=o.z+dz/d*R}}const d=hypot(x,z);return d>BOUND?[x/d*BOUND,z/d*BOUND]:[x,z]};
+const go=(x,z)=>{let[a,b]=free(x,z);{const k=route(null,0,a,b);if(k>=0){const X=gv(Math.floor(k/GW)),Z=gv(k%GW);if(hypot(X-a,Z-b)>1.6)a=X,b=Z}}if(!dest||hypot(dest[0]-a,dest[1]-b)>1){bestD=1e9;stuck=0}{const o=dest&&hypot(dest[0]-a,dest[1]-b)<=1?dest:{};dest=[a,b];dest.n=o.n||0;dest.p=o.p;dest.T=o.T}facing=null};
 const wrap=a=>Math.atan2(sin(a),cos(a));
 /* ---------- caminos: A* sobre una rejilla del parque ----------
  Si la línea recta está libre se va directo; si no, se busca el camino y se apunta al punto más lejano que ya se ve. */
-const GC=1.5,GW=2*Math.ceil(BOUND/GC)+1,GM=2.15;let GB=null,way=null;
+const GC=1,GW=2*Math.ceil(BOUND/GC)+1,GM=2.15;let way=null;
 const gx_=v=>clamp(Math.round(v/GC)+(GW-1)/2,0,GW-1),gv=i=>(i-(GW-1)/2)*GC;
-const seen_=(ax,az,bx,bz,m=GM-.1)=>{const ux=bx-ax,uz=bz-az,l=ux*ux+uz*uz||.01;for(const o of solids){const x=o.x-ax,z=o.z-az,R=o.r+m,t=clamp((x*ux+z*uz)/l,0,1);if(t>0&&(x-ux*t)**2+(z-uz*t)**2<R*R)return false}return true};
-const near_free=(x,z)=>{const i=gx_(x),j=gx_(z);let b=-1,q=1e9;for(let r=0;r<9&&b<0;r++)for(let a=max(0,i-r);a<=min(GW-1,i+r);a++)for(let c=max(0,j-r);c<=min(GW-1,j+r);c++)if(!GB[a*GW+c]){const d=hypot(gv(a)-x,gv(c)-z);if(d<q){q=d;b=a*GW+c}}return b};
-function route(ax,az,bx,bz){if(!GB){GB=new Uint8Array(GW*GW);for(let i=0;i<GW;i++)for(let j=0;j<GW;j++){const x=gv(i),z=gv(j);GB[i*GW+j]=hypot(x,z)>BOUND+.5||solids.some(o=>hypot(x-o.x,z-o.z)<o.r+GM)?1:0}
-  const c=(GW*GW-1)/2,L=[c],K=new Uint8Array(GW*GW);K[c]=1;while(L.length){const k=L.pop();for(const d of[1,-1,GW,-GW]){const n=k+d;if(n>=0&&n<GW*GW&&!GB[n]&&!K[n]){K[n]=1;L.push(n)}}}for(let k=0;k<GW*GW;k++)if(!K[k])GB[k]=1}
+const seen_=(ax,az,bx,bz,m=GM-.1)=>{const ux=bx-ax,uz=bz-az,l=ux*ux+uz*uz||.01;for(const o of solids){const x=o.x-ax,z=o.z-az,R=o.r+m,t=clamp((x*ux+z*uz)/l,0,1);if(t>0&&(x-ux*t)**2+(z-uz*t)**2<R*R)return false}return despejado(ax,az,bx,bz)};
+const near_free=(x,z,ve=true)=>{const i=gx_(x),j=gx_(z);let b=-1,q=1e9;for(let r=0;r<14&&b<0;r++)for(let a=max(0,i-r);a<=min(GW-1,i+r);a++)for(let c=max(0,j-r);c<=min(GW-1,j+r);c++)if(!GB[a*GW+c]){const d=hypot(gv(a)-x,gv(c)-z);if(d<q&&(!ve||tramoLibre(x,z,gv(a),gv(c),.5))){q=d;b=a*GW+c}}return b<0&&ve?near_free(x,z,false):b};   // la casilla libre más cercana sin una pared en medio
+// se pinta cada obstáculo en la rejilla: solo se miran las casillas de su alrededor
+function rejilla(){GB=new Uint8Array(GW*GW);GE=new Uint8Array(GW*GW);const zona=(x,z,R,f)=>{const a=gx_(x-R),b=gx_(x+R),c=gx_(z-R),d=gx_(z+R);for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)f(i*GW+j,gv(i),gv(j))};
+ for(let i=0;i<GW;i++)for(let j=0;j<GW;j++)if(hypot(gv(i),gv(j))>BOUND+.5)GB[i*GW+j]=1;for(const o of solids)zona(o.x,o.z,o.r+GM,(k,x,z)=>{if(hypot(x-o.x,z-o.z)<o.r+GM)GB[k]=1});
+ const M=GM+ANCHO;for(const G of COL){const c=cos(G.rotation.y),s=sin(G.rotation.y);for(const p of G.pie)zona(G.position.x+c*p.x+s*p.z,G.position.z-s*p.x+c*p.z,hypot(p.hx,p.hz)+M,(k,x,z)=>{if(GB[k])return;const X=x-G.position.x,Z=z-G.position.z,a=c*X-s*Z-p.x,b=s*X+c*Z-p.z,d=p.cil?hypot(a,b)-p.hx:hypot(max(abs(a)-p.hx,0),max(abs(b)-p.hz,0));if(d<ESTRE){GB[k]=1;GE[k]=9}else if(d<M)GE[k]=3})}
+ // solo cuenta la zona abierta más grande: lo que queda encerrado no es un destino
+ const Z=new Uint16Array(GW*GW);let z=0,mejor=0,max_=0;for(let q=0;q<GW*GW;q++){if(GB[q]||Z[q])continue;let n=0;const L=[q];Z[q]=++z;while(L.length){const k=L.pop();n++;for(const d of[1,-1,GW,-GW]){const m=k+d;if(m>=0&&m<GW*GW&&!GB[m]&&!Z[m]){Z[m]=z;L.push(m)}}}if(n>max_){max_=n;mejor=z}}for(let k=0;k<GW*GW;k++)if(Z[k]!==mejor)GB[k]=1}
+function route(ax,az,bx,bz){if(!GB)rejilla();
  const near=near_free;if(ax===null)return near(bx,bz);
  const s=near(ax,az),e=near(bx,bz);if(s<0||e<0)return[];const ei=Math.floor(e/GW),ej=e%GW,g=new Float32Array(GW*GW).fill(1e9),from=new Int32Array(GW*GW).fill(-1),H=[],h=k=>hypot(Math.floor(k/GW)-ei,k%GW-ej);
  const push=(k,f)=>{let i=H.length;H.push([f,k]);while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=H[i][0])break;[H[c],H[i]]=[H[i],H[c]];i=c}}return t[1]};
- g[s]=0;push(s,h(s));while(H.length){const k=pop();if(k===e)break;const i=Math.floor(k/GW),j=k%GW;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){if(!a&&!c)continue;const I=i+a,J=j+c;if(I<0||J<0||I>=GW||J>=GW)continue;const n=I*GW+J;if(GB[n]||a&&c&&(GB[i*GW+J]||GB[I*GW+j]))continue;const d=g[k]+(a&&c?1.414:1);if(d<g[n]-1e-4){g[n]=d;from[n]=k;push(n,d+h(n))}}}
+ g[s]=0;push(s,h(s));while(H.length){const k=pop();if(k===e)break;const i=Math.floor(k/GW),j=k%GW;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){if(!a&&!c)continue;const I=i+a,J=j+c;if(I<0||J<0||I>=GW||J>=GW)continue;const n=I*GW+J;if(GB[n]||a&&c&&(GB[i*GW+J]||GB[I*GW+j]))continue;const d=g[k]+(a&&c?1.414:1)*(1+GE[n]);if(d<g[n]-1e-4){g[n]=d;from[n]=k;push(n,d+h(n))}}}
  const L=[[bx,bz]];for(let k=e;k>=0;k=from[k])L.push([gv(Math.floor(k/GW)),gv(k%GW)]);return L.reverse()}
 function toward(P,D,dt){if(seen_(P.x,P.z,D[0],D[1])){way=null;return D}
- if(way)way.t+=dt;if(!way||hypot(way.d[0]-D[0],way.d[1]-D[1])>2&&way.t>.25||way.t>1.5)way={p:route(P.x,P.z,D[0],D[1]),d:[...D],i:0,t:0};
+ if(way)way.t+=dt;if(!way||hypot(way.d[0]-D[0],way.d[1]-D[1])>2&&way.t>.25||way.t>4)way={p:route(P.x,P.z,D[0],D[1]),d:[...D],i:0,t:0};
  const L=way.p;if(!L.length)return D;for(let k=L.length-1;k>way.i;k--)if(seen_(P.x,P.z,L[k][0],L[k][1])){way.i=k;break}
  if(hypot(L[way.i][0]-P.x,L[way.i][1]-P.z)<1.2&&way.i<L.length-1)way.i++;return L[way.i]}
 function steer(t,dt){
@@ -1177,19 +1235,20 @@ function steer(t,dt){
  if(busy()){wm=clamp(wm-dt/.25,0,1);spd=0;look*=.9;lean*=.9;RUN*=.9;mark.visible=!!dest;if(dest){mark.position.x=dest[0];mark.position.z=dest[1]}return ss(0,1,wm)}
  RUN+=0;
  if(dest){const dx=dest[0]-P.x,dz=dest[1]-P.z,D=hypot(dx,dz),wp=toward(P,dest,dt);let a=Math.atan2(wp[0]-P.x,wp[1]-P.z);const tx=sin(a),tz=cos(a);
-  if(D<7&&dyn.length)dest.n=(dest.n||0)+dt;   // si el otro ocupa el sitio, vale con quedarse al lado
-  if(D<bestD-.3||way&&spd>4){bestD=D;stuck=0}else stuck+=dt;
+  if(D<7&&dyn.some(o=>hypot(o.x-dest[0],o.z-dest[1])<5.5))dest.n=(dest.n||0)+dt;   // si el otro ocupa el sitio, vale con quedarse al lado
+  const an=dest.p?hypot(P.x-dest.p[0],P.z-dest.p[1])/max(dt,.001):9;dest.p=[P.x,P.z];dest.T=(dest.T||0)+dt;if(D<bestD-.3||way&&an>1&&dest.T<60){bestD=D;stuck=0}else stuck+=dt;
   if(D<max(.6,spd*(.3-.12*RUN))||stuck>(D<7?1.2:5)||dest.n>2.5){dest=null;wanderT=t+2.5}
   else{// esquiva: si un obstáculo corta el camino, apunta a su tangente
    let near=1e9;for(const o of dyn){const ox=o.x-P.x,oz=o.z-P.z,od=hypot(ox,oz),R=o.r+2.3,al=ox*tx+oz*tz,la=oz*tx-ox*tz;   // la>0: queda a un lado
      if(al>0&&al<min(D+R,18)&&abs(la)<R&&od<near){near=od;const ang=Math.asin(min(1,R/od)),c=Math.atan2(ox,oz),e=wrap(a-c);a=c+(e>=0?1:-1)*max(ang+.05,abs(e))}}
-   err=wrap(a-fig.rotation.y);rw=ss(24,32,D)*(1-ss(.4,1,abs(err)));want=(clamp(.9+D*.11,.9,MAXA)+.35*rw)*(1-.88*ss(.5,1.5,abs(err)))}}
+   if(D>3&&planta(P.x,P.z,2.8)<2.8){const c=sin(a)*_nx+cos(a)*_nz,u=sin(a)-c*_nx,v=cos(a)-c*_nz;if(c<0&&hypot(u,v)>.08)a=Math.atan2(u+_nx*.12,v+_nz*.12)}   // pegado a algo: lo bordea en vez de empujarlo
+   err=wrap(a-fig.rotation.y);const Zc=zancada(P,a,spd);rw=ss(24,32,D)*(1-ss(.4,1,abs(err)))*ss(1.7,3.2,Zc);want=min(Zc,clamp(.9+D*.11,.9,MAXA)+.35*rw)*(1-.88*ss(.5,1.5,abs(err)))}}
  if(!dest&&facing!==null){err=wrap(facing-fig.rotation.y);if(abs(err)<.12){facing=null;err=0}else want=.1}
  const on=dest||facing!==null;wm=clamp(wm+(on?dt:-dt)/(on?.4:.5),0,1);const m=ss(0,1,wm);
  AMP+=((on?want:AMP)-AMP)*(1-Math.exp(-dt*5));
  RUN+=((on?rw:0)-RUN)*(1-Math.exp(-dt*4));const cyc_=lerp(lerp(.8,.86,AMP/MAXA),.62,RUN)/HUR;spd=2*AMP/lerp(.6,.4,RUN)/cyc_*m*fig.scale.x;if(m>0)phase+=dt/cyc_;else{phase=.3;AMP=.4}
  const w=clamp(err*3.2,-2.7,2.7)*m;fig.rotation.y=wrap(fig.rotation.y+w*dt);
- const[x,z]=free(P.x+sin(fig.rotation.y)*spd*dt,P.z+cos(fig.rotation.y)*spd*dt,1.9+1.5*last);P.x=x;P.z=z;
+ const[x,z]=free(P.x+sin(fig.rotation.y)*spd*dt,P.z+cos(fig.rotation.y)*spd*dt,1.9+1.5*last);{const q=sinPisar(x,z);[P.x,P.z]=q[0]===x&&q[1]===z?q:free(...q)}
  const k=1-Math.exp(-dt*5),lk=on?clamp(err*.5,-.6,.6):clamp(wrap(camYaw()-fig.rotation.y),-1.5,1.5)*.45*(abs(wrap(camYaw()-fig.rotation.y))<1.9);
  look+=(lk-look)*k;lean+=(clamp(-w*.035*spd/6,-.09,.09)-lean)*k;
  // marca de destino
@@ -1491,7 +1550,7 @@ function empleado(k,src,o){const G=new THREE.Group(),b={},fx={value:new Float32A
  const N_=NPC[k]={k,G,fig:G,B:b,he,s:{...save(),B:b,fig:G,FX:fx,act:null,nextA:null,dest:null,facing:null,wanderT:1e9,hold:null,keys:new Set(),mark:new THREE.Group(),dyn:[],peer:null,SWAY:.4,HUR:1,ARM:{},FAT:.04,F:null,sit:null,held:null,cita:null,AT:{...AT,m:'cam',t:2},FC_:{cur:{...FACE0},shown:null,T:null,last:0},FT:[ft,ft],faceSel:'auto',mood:'normal',moodT:0,hm:cara,jm:null,nom:k,sil:k,blink:2.1,t0:-99,last:0,walk:false}};return N_}
 // delantal: falda por delante y peto
 const delantal=(x,y,z)=>{const f=smax(smax(abs(ell2(x-.15,z-.08,lerp(1.78,1.62,ss(6,9.8,y)),lerp(1.42,1.24,ss(6,9.8,y))))-.1,-(z-.1),.05),abs(y-7.75)-2.2,.05),b=smax(smax(smax(abs(torso(x,y,z)-.36)-.1,-(z-.3),.05),abs(x)-.95+.12*(y-10),.05),abs(y-11.3)-1.6,.05);return min(f,b)};
-const colBarra=[-20.5,-12.1],HP_=(x,z,yaw=0)=>({x,z,yaw});
+const colBarra=[-20.5,-12.9],HP_=(x,z,yaw=0)=>({x,z,yaw});
 {const ap=(c,s)=>add(nets(delantal,[-2.1,5.3,-.3],[2.4,13.1,1.95],.085),toon(c,s),.035);
  empleado('camarero',hfig,{col:{'#5a3822':['#b9bcc8','#7d8194'],'#f6f1e6':['#2f2c3a','#1b1924'],'#c7a878':['#2f2c3a','#1b1924'],'#2b6f9c':['#fbf7ee','#b7bcd2'],'#4a2f20':['#17131c','#0d0b12'],'#f4f1ea':['#2a2630','#15121a'],'#d9dbe2':['#17131c','#0d0b12']},extra(){ap('#2f7f79','#174a50');
   const bg=V(0,-.47,1.04);add(nets((x,y,z)=>{const p=loc(x,y,z),s=abs(p[0]);return min(cone(s,p[1],p[2],[.03,-.47,1.03],[.2,-.53,.95],.085,.075),cone(s,p[1],p[2],[.2,-.53,.95],[.34,-.47,.84],.075,.03))},[-.5,14.9,.7],[.55,15.6,1.5],.035),toon('#c9ccd8','#8b8fa3'),.02,'head');
@@ -1511,24 +1570,31 @@ const deAqui=(x,y,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),fig.rotation.y).add(fig.p
 const PLATO=[.35,1.05],BEBE=[-2.05,.75],REPOSO=[1.75,.1],ABIERTA=[.15,.18,.22,.2],COGE=[.5,.52,.56,.6],PINZA=[.62,.75,.85,.75],ABAJO=V(0,-1,.1);
 const tramo=(t,L)=>{let i=0;while(i<L.length-2&&t>L[i+1][0])i++;return L[i][1].clone().lerp(L[i+1][1],ss(L[i][0],L[i+1][0],t))};
 // paso directo a un punto, sin buscar camino: para los últimos pasos y para los empleados
-function paso(x,z,dt,v=1){const P=fig.position,dx=x-P.x,dz=z-P.z,D=hypot(dx,dz),e=wrap(Math.atan2(dx,dz)-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-6*dt,6*dt));wm=min(1,wm+dt/.35);const m=ss(0,1,wm);AMP+=((clamp(.8+D*.14,.8,1.9*v)*(1-.8*ss(.4,1.4,abs(e))))-AMP)*(1-Math.exp(-dt*6));RUN=0;const cy=lerp(.8,.86,AMP/MAXA);spd=2*AMP/.6/cy*m;phase+=dt/cy;const s=min(D,spd*dt);if(D>.01){P.x+=dx/D*s;P.z+=dz/D*s}return D-s}
+function paso(x,z,dt,v=1,Df){const P=fig.position,dx=x-P.x,dz=z-P.z,D=hypot(dx,dz),e=wrap(Math.atan2(dx,dz)-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-6*dt,6*dt));wm=min(1,wm+dt/.35);const m=ss(0,1,wm);AMP+=((clamp(.8+(Df??D)*.14,.8,min(1.9*v,Df?zancada(P,Math.atan2(dx,dz),spd):9))*(1-.8*ss(.4,1.4,abs(e))))-AMP)*(1-Math.exp(-dt*6));RUN=0;const cy=lerp(.8,.86,AMP/MAXA);spd=2*AMP/.6/cy*m;phase+=dt/cy;const s=min(D,spd*dt);if(D>.01){P.x+=dx/D*s;P.z+=dz/D*s}return D-s}
+// lo mismo, en cualquier lugar: busca el camino, espera si hay alguien delante y se arrima hasta m de las piezas. Devuelve si ya ha llegado
+function camina(x,z,dt,m=1.3){const P=fig.position,D=hypot(x-P.x,z-P.z),cerca=D<3.4,wp=cerca?[x,z]:toward(P,[x,z],dt);if(D<.06)return true;const a=Math.atan2(wp[0]-P.x,wp[1]-P.z),o=gente().find(o=>{const dx=o.x-P.x,dz=o.z-P.z,d=hypot(dx,dz);return d<5.2&&(dx*sin(a)+dz*cos(a))/d>.45});
+ const E=camina.e??=new WeakMap(),e=E.get(fig)||{w:0,q:0};E.set(fig,e);if(o){e.w+=dt;if(e.w<3){para(dt);return false}}else e.w=max(0,e.w-dt*.3);
+ const px=P.x,pz=P.z;paso(...wp,dt,1,D);[P.x,P.z]=sinPisar(...fueraDe(P.x,P.z,cerca?m:2.3));e.q=hypot(P.x-px,P.z-pz)<dt*.4&&wm>.9?e.q+dt:0;return cerca&&e.q>.4}
 const para=dt=>{wm=max(0,wm-dt/.35);spd=0;if(!wm){phase=.3;AMP=.4}},gira=(a,dt,v=5)=>{const e=wrap(a-fig.rotation.y);fig.rotation.y=wrap(fig.rotation.y+clamp(e,-v*dt,v*dt));return abs(e)<v*dt+.01};
 const sentada=(e,k=0)=>{const s=fig.scale.x,hy=(SILLA_Y+.05)/s+.88-9,b=sin(PI*clamp(e,0,1));return flat_({...N,h:[0,hy*ss(.12,1,e),-MESA.C*ss(0,.85,e)],s:[.1*e+.42*b,0,0],r:[.03*e+.22*b,0,0],n:[-.25*b-.03*e+k,0,0],...X2('f',[lerp(.95,.78,e),0,lerp(0,-.1,e)]),...X2('o',[0,.18])})};
+// pasos laterales: cada pie se queda clavado mientras el otro cruza el aire. lx: hacia qué lado del cuerpo va
+function deLado(a,b,t,lx,v=3.4){const L=hypot(b[0]-a[0],b[1]-a[1]),T=max(.4,L/v+.35),u=clamp(t/T,0,1),k=L*u*u*(3-2*u),S=1.7,q=L?k/L:1,w=ss(0,.2,t)*ss(T,T-.2,t);fig.position.set(lerp(a[0],b[0],q),0,lerp(a[1],b[1],q));
+ const pie=f=>{const c=((k/S+f)%1+1)%1;return c<.5?[S/4-c*S,0]:[-S/4+(c-.5)*S,.4*sin((c-.5)*T2)]},r=pie(0),l=pie(.5);mixIn(flat_({...N,Rf:[1.0-lx*r[0],r[1],0],Lf:[1.0+lx*l[0],l[1],.05],...X2('o',[0,.2])}),0,w);return t>=T}
 function sitStep(t,dt){const s=sit,m=s.M,out=s.v;dest&&(fig===LEAD||(dest=null));greet=0;facing=null;s.t+=dt;
- const pt=(d,z=0)=>cafeAt(m.x+s.s*d,m.z+z),yaw=CAFE.ry-s.s*HALF,quieto=()=>{const p=pt(MESA.D);fig.position.set(p[0],0,p[1]);fig.rotation.y=yaw};
+ const pt=(d,z=0)=>m.at(m.x+s.s*d,m.z+z),yaw=m.ry-s.s*HALF,quieto=()=>{const p=pt(MESA.D);fig.position.set(p[0],0,p[1]);fig.rotation.y=yaw};
  if(fig===LEAD&&(dest||hold||keys.size)&&['sentado','entra'].includes(s.st)){if(dest){s.ir=dest;dest=null}else if(keys.size)s.ir=null;if(!hold||performance.now()-t1>250)levanta()}
  const fin=(st)=>{s.st=st;s.t=0};let e=1,w=1;
- if(s.st==='entra'){const p=pt(MESA.E),D=s.t<.25?9:paso(p[0],p[1],dt,.6);if(D<.05)fin('gira')}
- if(s.st==='gira'){const g=gira(yaw,dt);para(dt);if(g&&!wm)fin('baja')}
- if(s.st==='entra'||s.st==='gira'||s.st==='sale'){if(s.st==='sale'){const p=pt(MESA.E,-4.6);if(paso(p[0],p[1],dt,.8)<.1){const ir=s.ir,l=s.luego;m.s[s.s>0?1:0].v=null;sit=null;wm=1;if(ir)go(...ir);l?.();return}}
-  pose(0,0,t,ss(0,1,wm),phase);return}
+ // entra y sale de lado, de cara a la mesa: entre la mesa y la silla no se cabe de frente
+ if(s.st==='entra'){const g=gira(yaw,dt);para(dt);if(g&&!wm&&s.t>.5){s.p0=[fig.position.x,fig.position.z];fin('gira')}}
+ if(s.st==='gira'||s.st==='sale'){const va=s.st==='gira',p=pt(MESA.E,va?0:-LADO);s.p0??=pt(MESA.E);if(!va&&s.t<.1&&(s.esp=(s.esp||0)+dt)<4&&gente().some(o=>hypot(o.x-p[0],o.z-p[1])<4.6))s.t=0;fig.rotation.y=yaw;pose(0,0,t,0,phase);if(deLado(s.p0,p,s.t,s.s*(va?1:-1))){s.p0=null;if(va)fin('baja');else{const ir=s.ir,l=s.luego;sit=null;wm=0;if(ir)go(...ir);l?.()}}return}
+ if(s.st==='entra'){pose(0,0,t,ss(0,1,wm),phase);return}
  pose(0,0,t,0,phase);
  if(s.st==='baja'){e=s.t/.95;w=ss(0,.25,s.t);if(e>=1)fin('arrima')}
  if(s.st==='arrima'||s.st==='aparta'){let u=ss(0,.55,s.t);if(s.st==='aparta')u=1-u;const p=pt(lerp(MESA.E,MESA.D,u));fig.position.set(p[0],0,p[1]);if(s.t>=.55)fin(s.st==='arrima'?'sentado':'sube')}
  if(s.st==='sube'){e=1-s.t/.9;w=ss(.9,.65,s.t);if(e<=0){fin('sale');wm=0}}
  e=clamp(e,0,1);if(s.st==='sentado')quieto();
  let k=0;const A=s.acc;if(s.st==='sentado'){if(!A)elige(dt);else A.t+=dt}
- const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*6));
+ const Z=s.st==='sentado'?1:0;s.mz=(s.mz||0)+(Z-(s.mz||0))*(1-Math.exp(-dt*(Z?6:3)));
  const D_=A&&s.st==='sentado'?GESTO[A.k]:null;if(D_){k=D_.n?.(A.t)||0}AT.co=0;AT.bo=0;AT.ch=max(0,(AT.ch||0)-dt);
  mixIn(sentada(e,k),0,w);fig.updateMatrixWorld(true);
  const hab=AT.sp?.5:0;s.hab=(s.hab||0)+(hab-(s.hab||0))*(1-Math.exp(-dt*5));
@@ -1558,7 +1624,7 @@ function citaStep(dt){const c=cita,P=fig.position,D=hypot(P.x-c.x,P.z-c.z);if(fi
  else if(!dest){if(D<3.6&&c.n>1)c.ahi=1;else{c.n=(c.n||0)+1;go(c.x,c.z)}}else{dest[0]=c.x;dest[1]=c.z}}
 const cada=f=>{f(0);if(duo)swap(EL,()=>f(1))},di=(g,txt,s)=>dice(g,g===ELLA?HERB:g===hfig?HB:g===NPC.camarero.G?NPC.camarero.B:NPC.heladera.B,txt,s);
 function cancela(){cada(()=>{if(cita){cita=null;dest=null}});if(SV.st==='van')SV.st='';if(HE_.st)HE_.st='';carta()}
-function solo(){swap(EL,()=>{if(sit){const h=sit.M.s[sit.s>0?1:0];h.v=null;if(sit.c)quita(sit.c);SV.d=SV.d.filter(s=>s!==sit);const p=cafeAt(sit.M.x+sit.s*MESA.E,sit.M.z-4.6);fig.position.set(p[0],0,p[1])}sit=cita=held=null})}
+function solo(){swap(EL,()=>{if(sit){const h=sit.M.s[sit.s>0?1:0];h.v=null;if(sit.c)quita(sit.c);SV.d=SV.d.filter(s=>s!==sit);const p=cafeAt(sit.M.x+sit.s*MESA.E,sit.M.z-LADO);fig.position.set(p[0],0,p[1])}sit=cita=held=null})}
 // las acrobacias, el baile y la pelea, fuera del local
 function fuera_(a){if(sit){if(a==='wave'||a==='beso')return true;levanta(()=>fuera_(a)||hazlo(a));return true}if(!dentro||['wave','beso'].includes(a))return false;const p=[13,-13];di(LEAD,'Mejor fuera, que aquí no hay sitio',2.2);SV.luego={a,p};go(...p);return true}
 const hazlo=a=>a==='duelo'?duel():a==='wave'?hello():play(a);
@@ -1568,8 +1634,8 @@ function tocaLocal(x,z){const[a,b]=cafeIn(x,z);if(F)return false;if(b<4&&b>-14&&
 const SV={st:'',t:0,d:[],habla:0,ped:null},CARTA={cafe:['Café','un café'],zumo:['Zumo','un zumo'],refresco:['Refresco','un refresco'],burger:['Hamburguesa con patatas','una hamburguesa con patatas']};
 const nuevo=()=>({beb:null,com:null}),llega=(L,yaw)=>{const e=L.map(l=>hypot(l.f.position.x-l.p[0],l.f.position.z-l.p[1]));return e.map((d,i)=>L.length>1&&(d>e[1-i]||d===e[1-i]&&i)?max(0,1.7-(d-e[1-i])/9):0)};
 function pideCafe(M){if(F||sit||cita)return;if(busy())stopAct();if(SV.st==='recoge')limpia(true);const P=LEAD.position,[a,b]=cafeIn(P.x,P.z);M??=dentro?MESAS.reduce((x,y)=>abs(y.x-a)<abs(x.x-a)?y:x):MESAS[0];SV.M=M;SV.st='van';SV.t=0;SV.d=[];SV.luego=null;HE_.st='';
- const L=[{f:LEAD,s:a<=M.x?-1:1}];if(duo)L.push({f:MATE,s:-L[0].s});for(const l of L)l.p=cafeAt(M.x+l.s*MESA.E,M.z-4.6);const w=llega(L);cada(i=>{const l=L[i],s={M,s:l.s,st:'va',t:0,f:l.f,c:{b:0,p:NPAT}};SV.d.push(s);dest=null;cita={x:l.p[0],z:l.p[1],yaw:CAFE.ry,espera:w[i],sit:s}});carta()}
-function levanta(luego){if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.acc&&sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;AT.co=AT.bo=0;AT.sp=0;if(sit.st==='entra'||sit.st==='gira')sit.st='sale';else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
+ const L=[{f:LEAD,s:a<=M.x?-1:1}];if(duo)L.push({f:MATE,s:-L[0].s});for(const l of L)l.p=cafeAt(M.x+l.s*MESA.E,M.z-LADO);const w=llega(L);cada(i=>{const l=L[i],s={M,s:l.s,st:'va',t:0,f:l.f,c:{b:0,p:NPAT}};SV.d.push(s);dest=null;cita={x:l.p[0],z:l.p[1],yaw:CAFE.ry-s.s*HALF,espera:w[i],sit:s}});carta()}
+function levanta(luego){if(SV.st==='')return;SV.st='seVan';SV.ped=null;cada(()=>{if(cita){cita=null;dest=null}if(sit&&!['aparta','sube','sale'].includes(sit.st)){sit.quiere=null;if(sit.uh){sit.de=sit.uh;sit.bl=1}sit.acc=null;const c=sit.c;for(const o of[c.vaso,c.plato&&c.plato.b])if(o)o.mano=false;c.pinza=false;AT.co=AT.bo=0;AT.sp=0;if(sit.st==='entra'||sit.st==='gira'){sit.p0=[fig.position.x,fig.position.z];sit.st='sale';sit.t=0}else if(sit.st==='baja'){sit.st='sube';sit.t=max(0,.9-sit.t)}else{sit.st='aparta';sit.t=0}}});if(sit&&luego)sit.luego=luego;carta()}
 const quita=c=>{for(const k of['vaso','plato'])if(c[k]){S.remove(c[k]);c[k]=null}if(c.fr){S.remove(c.fr);c.fr=null}};
 function limpia(ya){for(const s of SV.d)quita(s.c);SV.d=[];if(ya)SV.st=''}
 // el pedido; sin decir nada en un rato, pide lo de siempre
@@ -1582,15 +1648,13 @@ function carta(){let L=[];const c=sit&&sit.c;if(HE_.st==='elige')L=Object.entrie
  else if(sit&&!['aparta','sube','sale'].includes(sit.st))L=[['x:adios','Levantarse','no']];
  const h=L.map(([k,n,c=''])=>`<button data-c="${k}" class="${c}">${n}</button>`).join('');if(h===cartaDe&&cb_.hidden===!h)return;cartaDe=h;cb_.innerHTML=h;const o=cb_.hidden;cb_.hidden=!h;if(o!==cb_.hidden||h)size()}
 cb_.onclick=e=>{const c=e.target.dataset.c;if(!c)return;const[a,k]=c.split(':');if(a==='p')encargo(k);else if(a==='s')sabor(k);else if(a==='g'&&sit)sit.quiere=k;else if(k==='adios'){levanta();if(sit)sit.ir=cafeAt(CAFE.puerta-3,19)}else if(k==='otra'){SV.st='llama';SV.t=0;di(LEAD,'¡Camarero!',1.6)}carta()};
-const enMesa=(s,x,y,z)=>{const g=s.f,v=V(x,0,z).applyAxisAngle(V(0,1,0),CAFE.ry-s.s*HALF),p=cafeAt(s.M.x+s.s*MESA.D,s.M.z);return v.add(V(p[0],y,p[1]))};
+const enMesa=(s,x,y,z)=>{const v=V(x,0,z).applyAxisAngle(V(0,1,0),s.M.ry-s.s*HALF),p=s.M.at(s.M.x+s.s*MESA.D,s.M.z);return v.add(V(p[0],y,p[1]))};
 const bandeja=pieza([[cil(1.6,1.6,.14,0,0,0,28),'#cbd5de'],[new THREE.TorusGeometry(1.6,.08,6,28).rotateX(HP),'#8b93a8']],{ink:COMI}),libreta=pieza([[caja(.85,1.15,.08,0,0,0),'#fffdf6'],[caja(.9,.2,.12,0,.5,0),'#d8392f']],{ink:COMI});bandeja.visible=libreta.visible=false;S.add(bandeja,libreta);
-// recorrido del camarero, en coordenadas del local
-const ruta=(M,vuelve)=>{const L=[colBarra,[-6.2,-12.1],[-6.2,-5],[M.x,-5],[M.x,-2.7]];return vuelve?L.reverse():L};
 const DOBLA=flat_({...ST_,h:[0,-.7,-.7],r:[.42,0,0],s:[.55,0,0],n:[-.35,0,0],...X2('f',[1.0,0,0]),Rf:[1.0,0,-.7],Lf:[.95,0,.5]});
 const _pv=new THREE.Matrix4(),_fr=new THREE.Frustum(),_sf=new THREE.Sphere(V(0,0,0),13);
 function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.position.z-CAFE.z)>95&&!SV.st&&!HE_.st;_pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_fr.setFromProjectionMatrix(_pv);for(const k in NPC){const P=NPC[k].G.position;_sf.center.set(P.x,9,P.z);NPC[k].G.visible=!lej&&_fr.intersectsSphere(_sf)}
  if(SV.luego&&!cita&&!sit){const{a,p}=SV.luego;if(hypot(LEAD.position.x-p[0],LEAD.position.z-p[1])<4){SV.luego=null;dest=null;hazlo(a)}else if(!dest||hypot(dest[0]-p[0],dest[1]-p[1])>4)SV.luego=null}
- for(const M of MESAS)for(const h of M.s){const s=SV.d.find(s=>s.M===M&&s.s===h.s);let u=MESA.D+MESA.C-.4;if(s&&['entra','gira','baja','aparta','sube'].includes(s.st)||s&&s.st==='sale'&&s.t<1)u=s.st==='aparta'?lerp(MESA.D,MESA.E,ss(0,.55,s.t))+MESA.C:MESA.E+MESA.C;else if(s&&(s.st==='arrima'||s.st==='sentado'))u=(s.st==='sentado'?MESA.D:lerp(MESA.E,MESA.D,ss(0,.55,s.t)))+MESA.C;
+ for(const M of MESAS)for(const h of M.s){const s=SV.d.find(s=>s.M===M&&s.s===h.s);let u=MESA.D+MESA.C-.4;if(s&&['entra','gira','baja','aparta','sube'].includes(s.st)||s&&s.st==='sale')u=s.st==='aparta'?lerp(MESA.D,MESA.E,ss(0,.55,s.t))+MESA.C:MESA.E+MESA.C;else if(s&&(s.st==='arrima'||s.st==='sentado'))u=(s.st==='sentado'?MESA.D:lerp(MESA.E,MESA.D,ss(0,.55,s.t)))+MESA.C;
   const rig_=s&&['baja','arrima','sentado','aparta','sube'].includes(s.st);h.u=rig_?u:h.u+(u-h.u)*(1-Math.exp(-dt*7));const p=cafeAt(M.x+h.s*h.u,M.z);h.G.position.set(p[0],0,p[1])}
  if(lej)return;SV.t+=dt;SV.habla=max(0,SV.habla-dt);const S0=SV.st,sal=s=>{SV.st=s;SV.t=0;carta()};
  if(S0==='van'){if(SV.d.every(s=>s.st==='sentado'))sal('viene')}
@@ -1598,7 +1662,7 @@ function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.p
  if(S0==='anota'){const o=SV.d.find(s=>s.f!==LEAD);if(o&&SV.t>2.7&&o.txt){di(o.f,o.txt,2.3);o.txt=null}if(SV.t>(o?5:2.7)){di(NPC.camarero.G,'¡Marchando!',1.6);sal('vaBarra')}}
  if(S0==='llama'&&SV.t>1)sal('viene');
  if((SV.r=(SV.r||0)+dt)>.25){SV.r=0;carta()}
- if(S0==='seVan'&&!SV.d.some(s=>s.f===LEAD?sit===s:duo&&EL.s.sit===s)){const q=cafeIn(LEAD.position.x,LEAD.position.z);if(!dentro||SV.t>9||hypot(q[0]-SV.M.x,q[1]-SV.M.z)>9)sal(SV.d.some(s=>s.c.vaso||s.c.plato)?'recoge':'')}
+ if(S0==='seVan'&&!SV.d.some(s=>s.f===LEAD?sit===s:duo&&EL.s.sit===s)){const q=cafeIn(LEAD.position.x,LEAD.position.z);if(!dentro||SV.t>25||hypot(q[0]-SV.M.x,q[1]-SV.M.z)>9)sal(SV.d.some(s=>s.c.vaso||s.c.plato)?'recoge':'')}
  // hablan: quien tenga el bocadillo mueve la boca y los demás le miran
  const quien=DICE.find(d=>d.t>.5);if(SV.st&&SV.habla||['pide','anota'].includes(SV.st))cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.camarero;AT.m='otro';AT.t=.5});else if(HE_.st&&HE_.st!=='van')cada(()=>{AT.sp=quien&&quien.G===fig?1:0;peer=NPC.heladera;AT.m='otro';AT.t=.5});
  else cada(()=>{const o=fig===ELLA?hfig:ELLA;if(peer&&(peer===NPC.camarero||peer===NPC.heladera)){peer={B:o===ELLA?HERB:HB,fig:o};AT.sp=0}});
@@ -1606,8 +1670,8 @@ function servicio(dt,t){globos(dt);const lej=hypot(LEAD.position.x-CAFE.x,LEAD.p
  heladoStep(dt);helados()}
 const cerca_=()=>hypot(LEAD.position.x-fig.position.x,LEAD.position.z-fig.position.z)<26;
 function camarero(dt,t){const C=NPC.camarero,s=SV.st,va=['viene','sirve','recoge'].includes(s)?1:s==='vaBarra'||s==='vuelve'||s===''||s==='comen'||s==='seVan'||s==='van'?-1:0,M=SV.M||MESAS[0];
- if(C.st!==s){if(va&&C.va!==va){C.L=ruta(M,va<0);C.i=0;let b=1e9;const q=cafeIn(fig.position.x,fig.position.z);C.L.forEach((p,i)=>{const d=hypot(p[0]-q[0],p[1]-q[1]);if(d<b){b=d;C.i=i}});C.va=va}C.st=s;C.t=0;C.n=0}
- C.t+=dt;let fin=true;if(C.L&&C.i<C.L.length){fin=false;const p=cafeAt(...C.L[C.i]),D=paso(p[0],p[1],dt,1);if(D<(C.i<C.L.length-1?.8:.05))C.i++}else{const g=gira(CAFE.ry,dt);para(dt);fin=g&&!wm}
+ if(C.st!==s){if(va&&(C.va!==va||C.M!==M)){C.meta=va>0?M.at(M.x,M.z-MESA.R-1.75):cafeAt(...colBarra);C.va=va;C.M=M}C.st=s;C.t=0;C.n=0}
+ C.t+=dt;let fin=true;fig.toca=['sirve','recoge'].includes(s)&&C.dob>.05?[M.G]:s==='prepara'?[BARRA]:null;if(C.meta&&!camina(...C.meta,dt))fin=false;else{C.meta=null;const g=gira(CAFE.ry,dt);para(dt);fin=g&&!wm}
  const sal=x=>{SV.st=x;SV.t=0;C.t=0;C.n=0};let dob=0,TL=null,TR=null,lib=false;const bd=C.band||0;
  if(fin){if(s==='viene'){di(fig,SV.ya?'¿Algo más?':'¡Hola! ¿Qué os pongo?',3);SV.ya=1;SV.ped=null;SV.esp=0;SV.d.forEach(s=>s.c&&0);sal('pide');say('sonrisa',3)}
   else if(s==='vaBarra'){sal('prepara')}
@@ -1625,8 +1689,8 @@ function camarero(dt,t){const C=NPC.camarero,s=SV.st,va=['viene','sirve','recoge
  if(lib){libreta.position.copy(agarre('L')).add(V(sin(fig.rotation.y)*.1,.45,cos(fig.rotation.y)*.1));libreta.rotation.set(-.6,fig.rotation.y+PI,0,'YXZ')}}
 // coloca cada cosa: en la bandeja, en la mano o en la mesa
 const _q=new THREE.Quaternion();function pon(o,p,th=0,yaw=0){o.position.copy(p);o.rotation.set(-th,yaw,0,'YXZ')}
-function cosas(dt){const C=NPC.camarero;(C.items||[]).forEach(([d,k],i)=>{const o=d.c[k];if(!o)return;if(o.st==='bandeja'&&C.sb)pon(o,C.sb[i],0,CAFE.ry-d.s*HALF);else if(o.st==='mano'&&o.pos)pon(o,o.pos,0,CAFE.ry-d.s*HALF)});
- cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit){const c=sit.c,yw=CAFE.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq){const n=v.nivel??1;v.liq.scale.y=max(.02,n);v.liq.visible=n>.03}}
+function cosas(dt){const C=NPC.camarero;(C.items||[]).forEach(([d,k],i)=>{const o=d.c[k];if(!o)return;if(o.st==='bandeja'&&C.sb)pon(o,C.sb[i],0,d.M.ry-d.s*HALF);else if(o.st==='mano'&&o.pos)pon(o,o.pos,0,d.M.ry-d.s*HALF)});
+ cada(()=>{fig.updateMatrixWorld(true);const y=fig.rotation.y;if(sit){const c=sit.c,yw=sit.M.ry-sit.s*HALF;if(c.vaso&&c.vaso.st==='mesa'){const v=c.vaso;if(v.mano){const u=V(0,cos(v.th),-sin(v.th)).applyAxisAngle(V(0,1,0),y);pon(v,agarre('').addScaledVector(u,-v.g),v.th,y)}else pon(v,enMesa(sit,BEBE[0],MESA.y,BEBE[1]),0,yw);if(v.liq){const n=v.nivel??1;v.liq.scale.y=max(.02,n);v.liq.visible=n>.03}}
    if(c.plato&&c.plato.st==='mesa'){pon(c.plato,enMesa(sit,PLATO[0],MESA.y,PLATO[1]),0,yw);c.plato.updateMatrixWorld(true);const b=c.plato.b;if(b.mano){const g=agarre('').add(agarre('L')).multiplyScalar(.5).add(V(-sin(y)*(.1+(b.av||0)),-.5,-cos(y)*(.1+(b.av||0))));b.position.copy(c.plato.worldToLocal(g))}else b.position.set(.5,.18,0)}
    if(c.pinza){c.fr??=(()=>{const g=pieza([[caja(.14,1.05,.14,0,0,0),'#ffd257']],{ink:COMI,sh:0});S.add(g);return g})();c.fr.visible=true;c.fr.position.copy(agarre('')).add(V(0,.12,0).addScaledVector(V(sin(y),0,cos(y)),-.35));c.fr.rotation.set(-1.15,y,0,'YXZ')}else if(c.fr)c.fr.visible=false}
   if(held){const g=held.G;pon(g,agarre(''),held.th||0,y)}})}
@@ -1639,8 +1703,8 @@ const cono=s=>{const G=new THREE.Group();vestir(G,helado(s,0),{ink:COMI});G.pon=
 function heladoStep(dt){if(!HE_.st)return;HE_.t+=dt;if(HE_.st==='van'){let ok=1;cada(()=>{ok&&=cita&&cita.listo});if(ok){HE_.st='elige';HE_.t=0;di(NPC.heladera.G,'¡Hola! ¿De qué sabor?',2.6);carta()}}
  else if(HE_.st==='elige'){if(HE_.t>11)sabor(pick(Object.keys(SABOR)))}
  else if(HE_.st==='fin'&&HE_.t>.9){HE_.st='';cada(()=>{cita=null;facing=open_to(fig.rotation.y+PI)});carta()}}
-function heladera(dt,t){const N_=NPC.heladera,q=HE_.st==='hace'?HE_.q[HE_.i]:null;let TR=null,TL=null,yaw=CAFE.ry,dob=0;const u=HE_.t;
- if(q&&u>0){const k=Object.keys(SABOR).indexOf(q.s),cub=(()=>{const p=cafeAt(14.8+k*2,-1.3);return V(p[0],10.4,p[1])})(),c=cafeAt(...cafeIn(q.p[0],q.p[1]).map((v,i)=>i?-.4:lerp(HEL.x,v,.62))),da=V(c[0],11.9,c[1]);
+function heladera(dt,t){fig.toca=[PUESTO];const N_=NPC.heladera,q=HE_.st==='hace'?HE_.q[HE_.i]:null;let TR=null,TL=null,yaw=CAFE.ry,dob=0;const u=HE_.t;
+ if(q&&u>0){const k=Object.keys(SABOR).indexOf(q.s),cub=(()=>{const p=cafeAt(14.8+k*2,-1.3);return V(p[0],10.9,p[1])})(),c=cafeAt(...cafeIn(q.p[0],q.p[1]).map((v,i)=>i?-.4:lerp(HEL.x,v,.62))),da=V(c[0],11.9,c[1]);
   const x=cafeAt(u<2.5?clamp(14.8+k*2+1.4,16.5,21):HEL.x,HEL.z),D=hypot(x[0]-fig.position.x,x[1]-fig.position.z);
   if(!N_.cono){N_.cono=cono(q.s);S.add(N_.cono);N_.cono.pon(6)}
   if(D>.1&&u<3.9){paso(x[0],x[1],dt,1);if(u>.9&&u<1.2||u>3.6)HE_.t-=dt}else{para(dt);const p=q.p;gira(u>2.5?Math.atan2(p[0]-fig.position.x,p[1]-fig.position.z):CAFE.ry,dt)}
@@ -1654,13 +1718,13 @@ function heladera(dt,t){const N_=NPC.heladera,q=HE_.st==='hace'?HE_.q[HE_.i]:nul
  fig.updateMatrixWorld(true);if(N_.cono)pon(N_.cono,agarre('L'),0,fig.rotation.y)}
 // llevar el cucurucho en la mano y comérselo a lametones, quieto o paseando
 function conHelado(t,dt){const N_=NPC.heladera;if(!held){if(!AT.co&&!AT.bo&&!AT.ch)return;AT.co=AT.bo=0;AT.ch=max(0,AT.ch-dt);return}const h=held;h.t+=dt;h.w=min(1,(h.w||0)+dt*2.2);AT.ch=max(0,(AT.ch||0)-dt);
- const libre=!busy()&&RUN<.3&&!CH.on,P=3.1;if(!libre&&h.t>0&&h.t%P<.3)h.t-=dt;const u=h.t<0?0:h.t%P,k=ss(.3,1,u)*ss(2.5,1.9,u),[hc,rc]=LAM[min(h.n,6)],th=.5*k,co=!busy()||!FLIPS.has(act.name)?1:0;
+ const libre=!busy()&&RUN<.3&&!CH.on,P=3.1;if(!libre&&h.t>0&&h.t%P<.3)h.t-=dt;const u=h.t<0?0:h.t%P,k=ss(.3,1,u)*ss(2.5,1.9,u),[hc,rc]=LAM[min(h.n,6)],th=(.5+.11*min(h.n,5))*k,co=!busy()||!FLIPS.has(act.name)?1:0;
  h.a=(h.a??1)+(co-(h.a??1))*(1-Math.exp(-dt*9));fig.updateMatrixWorld(true);
  const y=fig.rotation.y,q=boca().add(V(0,cos(th),-sin(th)).multiplyScalar(-hc).addScaledVector(V(0,-sin(th),-cos(th)),-rc+.08).applyAxisAngle(V(0,1,0),y)),r=deAqui(-1.15,(11.5+B.hips.position.y-9)*fig.scale.x,1.9);if(u>1.05&&u<1.85)q.y+=.16*sin((u-1.05)/.8*T2);
  const T=h.t<0&&h.de?h.de.clone().lerp(r,ss(-.7,0,h.t)):r.lerp(q,k);mano('',T,V(.9,0,-.25),COGE,h.w*h.a);h.th=th;AT.co=k>.3?1:0;AT.bo=.4*ss(.6,1,k)*(h.n<5?.8:1.6);
  if(u>1.8&&h.ult!==Math.floor(h.t/P)&&h.t>0){h.ult=Math.floor(h.t/P);h.n++;if(h.n>5)AT.ch=1;if(h.n>6){S.remove(h.G);held=null;AT.co=AT.bo=0;say('risa',2);return}h.G.pon(h.n);if(rnd()<.5)say('sonrisa',1.5)}}
 function helados(){const N_=NPC.heladera;if(N_.toma){const f=N_.toma;N_.toma=null;f();N_.cono=null;HE_.i++;HE_.t=0;if(HE_.i>=HE_.q.length){HE_.st='fin';di(N_.G,'¡A disfrutarlos!',2)}}if(F&&F.st!=='fuera')cada(()=>{if(held){S.remove(held.G);held=null}})}
-globalThis.figura={SV,HE_,NPC,pideCafe,pideHelado,encargo,levanta,agarre,boca,get sit(){return sit},get held(){return held},dentro:()=>dentro,cafeAt,cafeIn,get AT(){return AT},CI,SHOTS,shot,follow,setCine,V3:THREE.Vector3,RBx:()=>RB,sol:()=>props,info:()=>({...R.info.render}),occ,camFree,pd:()=>PD,FC_,FACE0,EXP,cara:k=>{faceSel=k},gesto:()=>exNow,guino:()=>AT.ow,pose,step,HS,GP,ir:go,get fig(){return LEAD},lleva,quien:()=>nom,solids,cam,ctl,estado:()=>({x:fig.position.x,z:fig.position.z,dest,spd,m:wm}),get huesos(){return B},congelar:null,foto:null,duelo:()=>F,duel,cmd,measure,RB,rfig,manual:0,EL,hfig,duo:v=>v===undefined?duo:setDuo(v),elStep,conEl:f=>swap(EL,f),tick:t=>{animate(t);heads(1/60,t);flexes();sfxStep(1/60);hairStep(1/60,t);follow(1/60)},
+globalThis.figura={gente,rejilla,withA,unclip,mueve,THREE,route,seen_,invade,planta,accesible,registra,pieza,enLocal,caja,cil,world,MESAS,solapan,cuerpoDe,COL,SV,HE_,NPC,pideCafe,pideHelado,encargo,levanta,agarre,boca,get sit(){return sit},get held(){return held},dentro:()=>dentro,cafeAt,cafeIn,get AT(){return AT},CI,SHOTS,shot,follow,setCine,V3:THREE.Vector3,RBx:()=>RB,sol:()=>props,info:()=>({...R.info.render}),occ,camFree,pd:()=>PD,FC_,FACE0,EXP,cara:k=>{faceSel=k},gesto:()=>exNow,guino:()=>AT.ow,pose,step,HS,GP,ir:go,get fig(){return LEAD},lleva,quien:()=>nom,solids,cam,ctl,estado:()=>({x:fig.position.x,z:fig.position.z,dest,spd,m:wm}),get huesos(){return B},congelar:null,foto:null,duelo:()=>F,duel,cmd,measure,RB,rfig,manual:0,EL,hfig,duo:v=>v===undefined?duo:setDuo(v),elStep,conEl:f=>swap(EL,f),tick:t=>{animate(t);heads(1/60,t);flexes();sfxStep(1/60);hairStep(1/60,t);follow(1/60)},
  cruce(){const P=capsOf(F.her).filter(c=>c.q==='b'),Q_=capsOf(F.rob).filter(c=>c.q==='b');let m=0;for(const p of P)for(const q of Q_)m=max(m,p.r+q.r-segV(p,q,_sv).length());return m},
  solape(){const P=capsOf(F.her),Q_=capsOf(F.rob);let m=0,w='';for(const p of P)for(const q of Q_){if(p.q!=='t'&&q.q!=='t')continue;const d=p.r+q.r-segV(p,q,_sv).length();if(d>m){m=d;w=p.n+'>'+q.n}}return[m,w]},
  pruebaDuelo(n){let sm=0,sw='',sn=0,sb=0;const R=[];let T=lt+1;const md={},gs={},jm={v:0};let cerca=9;for(let i=0;i<n;i++){fig.position.set((i*17)%40-20,0,(i*23)%40-20);fig.rotation.y=i;act=null;for(let k=0;k<20;k++){T+=1/60;animate(T)}duel();const f=F;let k=0,pv=null;while(F&&k++<9000){T+=1/60;if(i%2&&k%45===0)cmd(k%90?'def':Object.keys(ATK)[(k/90)%7]);const st=f.st;animate(T);if(st==='fuera')continue;if(F&&(F.st==='pelea'||F.st==='ko')){const[m,w]=figura.solape();sn++;if(m>.2)sb++;if(m>sm){sm=m;sw=w+' '+F.her.k+'@'+F.her.ct.toFixed(2)+' '+F.rob.k+'@'+F.rob.ct.toFixed(2)}}if(F&&F.st==='pelea')cerca=min(cerca,hypot(fig.position.x-rfig.position.x,fig.position.z-rfig.position.z));const q=[fig,rfig].flatMap((g,a)=>['hips','head','hand','footR'].map(b=>V(0,0,0).setFromMatrixPosition((a?RB:B)[b].matrixWorld)));if(q.some(v=>!isFinite(v.x)))jm.nan=1;if(pv&&f.st!=='entra')q.forEach((v,a)=>{const d=v.distanceTo(pv[a]);if(d>jm.v){jm.v=d;jm.w=(a>3?'robot ':'ella ')+['hips','head','hand','footR'][a%4]+' '+(a>3?f.rob.k:f.her.k)+'@'+(a>3?f.rob.ct:f.her.ct).toFixed(2)}});pv=q}
@@ -1669,7 +1733,7 @@ globalThis.figura={SV,HE_,NPC,pideCafe,pideHelado,encargo,levanta,agarre,boca,ge
  // el compañero: va con ella, no la pisa ni atraviesa nada, baila al compás y se aparta de acrobacias y peleas
  pruebaDuo(){const R={cerca:99,choques:0,lejosAndando:0,nan:0,hueco:99},H=MATE.position,P=fig.position;let T=lt+1;const pt_=(b,n)=>V(0,0,0).setFromMatrixPosition(b[n].matrixWorld),nm=['hips','head','hand','handL','footR','footL','fore','foreL'];
   setDuo(true);P.set(0,0,0);fig.rotation.y=0;act=null;dest=null;H.set(7.4,0,-1);
-  let salto=0,pv=null;const tick=(c,mide=1)=>{T+=1/60;animate(T);const d=hypot(H.x-P.x,H.z-P.z);if(!isFinite(d+EL.s.phase))R.nan++;R.cerca=min(R.cerca,d);for(const o of solids)if(hypot(H.x-o.x,H.z-o.z)<o.r+1.7)R.choques++;const q=pt_(EL.s.B,'hips');if(pv)salto=max(salto,q.distanceTo(pv));pv=q;if(mide&&c%4===0){const a=nm.map(n=>pt_(B,n)),b=nm.map(n=>pt_(EL.s.B,n));for(const x of a)for(const y of b)R.hueco=min(R.hueco,x.distanceTo(y))}return d};
+  let salto=0,pv=null;const tick=(c,mide=1)=>{T+=1/60;animate(T);const d=hypot(H.x-P.x,H.z-P.z);if(!isFinite(d+EL.s.phase))R.nan++;R.cerca=min(R.cerca,d);for(const o of solids)if(hypot(H.x-o.x,H.z-o.z)<o.r+1.7)R.choques++;if(planta(H.x,H.z,2)<1.7)R.choques++;const q=pt_(EL.s.B,'hips');if(pv)salto=max(salto,q.distanceTo(pv));pv=q;if(mide&&c%4===0){const a=nm.map(n=>pt_(B,n)),b=nm.map(n=>pt_(EL.s.B,n));for(const x of a)for(const y of b)R.hueco=min(R.hueco,x.distanceTo(y))}return d};
   let sum=0,N=0;for(let i=0;i<14;i++){const a=i*2.4,D=18+(i*29)%70;go(sin(a)*D,cos(a)*D);let k=0;while(dest&&k++<1500){const d=tick(k);if(k>150&&dest){sum+=d;N++;R.lejosAndando=max(R.lejosAndando,d);if(d>16)R.tarde=(R.tarde||0)+1}}for(k=0;k<100;k++)tick(k)}R.mediaAndando=+(sum/N).toFixed(1);R.tarde=Math.round(100*(R.tarde||0)/N)+'%';
   for(let k=0;k<360;k++)tick(k);R.parado=+hypot(H.x-P.x,H.z-P.z).toFixed(1);R.parados=EL.s.dest?0:1;
   P.set(0,0,0);H.set(7.4,0,2);act=null;dest=null;pv=null;R.huecoAndando=+R.hueco.toFixed(1);R.hueco=99;for(let k=0;k<60;k++)tick(k);play('baile');let e=0,n=0;for(let k=0;k<900;k++){tick(k);if(k>300&&EL.s.act?.name==='baile'){n++;e=max(e,abs(EL.s.act.t-act.t))}}R.baila=n>400;R.desfase=+e.toFixed(2);stopAct();for(let k=0;k<90;k++)tick(k);R.paraDeBailar=!EL.s.act||EL.s.act.name!=='baile'?1:0;
@@ -1699,7 +1763,7 @@ globalThis.figura={SV,HE_,NPC,pideCafe,pideHelado,encargo,levanta,agarre,boca,ge
     const g=HS.p[5][3].clone().sub(P);tip.push([(g.x),(g.y),(g.z)].map(v=>+v.toFixed(2)).join(','))};
   AMP=2.4;run(2,()=>pose(0,0,0,0,0));run(3,t=>{P.z+=9/fps;pose(0,0,t,1,t/.85)});run(1,t=>pose(0,0,t,0,0));run(1.2,t=>{fig.rotation.y+=2.7/fps;pose(0,0,t,.5,t)});run(1.5,t=>pose(1,1,t,0,0));run(2,t=>pose(0,0,t,0,0));
   P.set(0,0,0);fig.rotation.y=0;return{fps,desvioMax_cm:+(dev*10).toFixed(1),penetraMax_cm:+(worst*10).toFixed(1),estiraMax:+(stretch*100).toFixed(1)+'%',puntaEspalda_quieta_andando_frena_gira_saluda_fin:tip,ms_por_fotograma:+((performance.now()-t0)/N).toFixed(2),ok:mx===0}},
- prueba(n){let ok=0,hit=0,T=0;const P=fig.position,fallos=[];for(let i=0;i<n;i++){const a=i*2.4,d=8+(i*29)%56;go(sin(a)*d,cos(a)*d);const D=dest,A=[P.x,P.z];let k=0;while(dest&&k++<3000){steer(0,1/60);T+=1/60;for(const o of solids)if(hypot(P.x-o.x,P.z-o.z)<o.r+1.7)hit++}
+ prueba(n){let ok=0,hit=0,T=0;const P=fig.position,fallos=[];for(let i=0;i<n;i++){const a=i*2.4,d=8+(i*29)%56;go(sin(a)*d,cos(a)*d);const D=dest,A=[P.x,P.z];let k=0;while(dest&&k++<3000){steer(0,1/60);T+=1/60;for(const o of solids)if(hypot(P.x-o.x,P.z-o.z)<o.r+1.7)hit++;if(planta(P.x,P.z,2)<1.7)hit++}
    const e=hypot(P.x-D[0],P.z-D[1]);e<4?ok++:fallos.push([A,D,[P.x,P.z]].flat().map(v=>+v.toFixed(0)))}P.set(0,0,0);fig.rotation.y=0;dest=null;return{llega:ok+'/'+n,choques:hit,segundosMedios:+(T/n).toFixed(1),fallos}}};   // para probar posturas desde la consola: figura.congelar=[1,1,.2]
 let pt=0;
 // si pasa un rato por debajo de unos 45 fotogramas por segundo, baja un escalón la nitidez
